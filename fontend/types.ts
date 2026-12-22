@@ -26,7 +26,9 @@ export interface HttpRequestState {
 export interface HttpResponseState {
   status: number | null;
   statusText: string | null;
-  data: any | null;
+  /** Response text; JSON is indented without altering its values. */
+  data: string | null;
+  headers: [string, string][];
   time: number | null;
   size: string | null;
   loading: boolean;

@@ -1,106 +1,81 @@
 
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Clock, RefreshCw, Copy, ArrowRight } from 'lucide-react';
-import { Button, Input, Card } from '../components/UI';
+import { Clock, Copy } from 'lucide-react';
+import { Input, Card } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { useToolState } from '../lib/useToolState';
 import { copyText } from '../lib/clipboard';
+import { detectUnit, parseDate, parseTimestamp, toIso, toLocal, toUnits, type TimeUnit } from '../lib/timestamp';
+
+const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export const TimestampConverter: React.FC = () => {
   const [now, setNow] = useState(Date.now());
   const [inputTs, setInputTs] = useState('');
-  const [inputFormat, setInputFormat] = useState<'s'|'ms'|'ns'>('s');
-  const [outputDate, setOutputDate] = useState('');
-  
+  const [unit, setUnit] = useState<TimeUnit | 'auto'>('auto');
   const [inputDate, setInputDate] = useState('');
-  const [outputTs, setOutputTs] = useState('');
   const { showToast } = useToast();
   const { t } = useTranslation();
 
   // Load saved state on mount
   const { loadState } = useToolState('timestamp-converter', {
-    inputs: { inputTs, inputFormat, inputDate },
-    outputs: { outputDate, outputTs },
+    inputs: { inputTs, unit, inputDate },
+    outputs: {},
   });
 
   useEffect(() => {
     const saved = loadState();
     if (saved) {
       setInputTs(saved.inputs.inputTs || '');
-      setInputFormat(saved.inputs.inputFormat || 's');
+      setUnit(saved.inputs.unit || 'auto');
       setInputDate(saved.inputs.inputDate || '');
-      setOutputDate(saved.outputs.outputDate || '');
-      setOutputTs(saved.outputs.outputTs || '');
     }
   }, []);
 
-  // Auto-save state
-  useToolState('timestamp-converter', {
-    inputs: { inputTs, inputFormat, inputDate },
-    outputs: { outputDate, outputTs },
-  });
+  const usedUnit = unit === 'auto' ? detectUnit(inputTs) : unit;
+  const fromTimestamp = inputTs.trim() ? parseTimestamp(inputTs, usedUnit) : undefined;
+  const fromDate = inputDate.trim() ? parseDate(inputDate) : undefined;
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  const convertTimestamp = () => {
-    if (!inputTs) return;
-    try {
-      let ms = 0;
-      let nsPart = '000000000';
-      
-      const val = inputTs.trim();
-      
-      if (inputFormat === 's') {
-        ms = parseInt(val) * 1000;
-      } else if (inputFormat === 'ms') {
-        ms = parseInt(val);
-      } else {
-        // Nanoseconds
-        if (val.length > 13) {
-           const msStr = val.substring(0, val.length - 6);
-           ms = parseInt(msStr);
-           nsPart = val.substring(val.length - 6).padEnd(6, '0') + "000"; // rough approx logic for display
-        } else {
-           ms = parseInt(val) / 1000000;
-        }
-      }
-
-      const date = new Date(ms);
-      if (isNaN(date.getTime())) {
-        setOutputDate("Invalid Date");
-        return;
-      }
-      
-      // RFC3339Nano style
-      setOutputDate(date.toISOString());
-    } catch(e) {
-      setOutputDate("Error");
-    }
-  };
-
-  const convertDate = () => {
-    try {
-      const date = new Date(inputDate);
-      if (isNaN(date.getTime())) {
-        setOutputTs("Invalid Date Format");
-        return;
-      }
-      
-      const ms = date.getTime();
-      setOutputTs(`Seconds: ${Math.floor(ms / 1000)}\nMilliseconds: ${ms}\nNanoseconds: ${ms}000000`);
-    } catch(e) {
-      setOutputTs("Error");
-    }
-  };
-
   const copyToClipboard = (text: string) => {
     copyText(text);
     showToast(t('tools.timestampConverter.copiedToClipboard'));
   };
+
+  const unitLabels: Record<TimeUnit, string> = {
+    s: t('tools.timestampConverter.seconds'),
+    ms: t('tools.timestampConverter.milliseconds'),
+    us: t('tools.timestampConverter.microseconds'),
+    ns: t('tools.timestampConverter.nanoseconds'),
+  };
+
+  /** ns: undefined while the input is empty, null if it is invalid */
+  const renderResults = (ns: bigint | null | undefined, rows: (ns: bigint) => [string, string][]) => (
+    <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-lg border border-slate-200 dark:border-slate-800 min-h-[60px] space-y-3">
+      {ns == null ? (
+        <span className={`text-sm ${ns === null ? 'text-red-500' : 'text-slate-400'}`}>
+          {t(ns === null ? 'tools.timestampConverter.invalid' : 'tools.timestampConverter.resultHint')}
+        </span>
+      ) : (
+        rows(ns).map(([label, value]) => (
+          <div key={label} className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-xs text-slate-500">{label}</div>
+              <div className="font-mono text-sm text-slate-700 dark:text-slate-300 break-all">{value}</div>
+            </div>
+            <button onClick={() => copyToClipboard(value)} className="text-slate-400 hover:text-indigo-500 p-1" title={t('common.copy')} aria-label={`${t('common.copy')}: ${label}`}>
+              <Copy size={16} />
+            </button>
+          </div>
+        ))
+      )}
+    </div>
+  );
 
   return (
     <div className="container mx-auto px-4 py-6 max-w-4xl">
@@ -170,24 +145,25 @@ export const TimestampConverter: React.FC = () => {
                 placeholder="1696500000" 
                 value={inputTs} 
                 onChange={e => setInputTs(e.target.value)} 
-                type="number"
+                inputMode="decimal"
              />
              <select 
                 className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 outline-none"
-                value={inputFormat}
-                onChange={e => setInputFormat(e.target.value as any)}
+                value={unit}
+                aria-label={t('tools.timestampConverter.unit')}
+                onChange={e => setUnit(e.target.value as TimeUnit | 'auto')}
              >
-               <option value="s">Seconds</option>
-               <option value="ms">Milliseconds</option>
-               <option value="ns">Nanoseconds</option>
+               <option value="auto">{t('tools.timestampConverter.auto')}</option>
+               {(Object.keys(unitLabels) as TimeUnit[]).map(key => <option key={key} value={key}>{unitLabels[key]}</option>)}
              </select>
           </div>
-          <Button onClick={convertTimestamp} className="w-full mb-4">{t('tools.timestampConverter.convert')} <ArrowRight size={16} className="ml-2" /></Button>
-          
-          <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-lg border border-slate-200 dark:border-slate-800 min-h-[60px] flex items-center justify-between">
-            <span className="font-mono text-sm text-slate-700 dark:text-slate-300">{outputDate || 'Result...'}</span>
-            {outputDate && <button onClick={() => copyToClipboard(outputDate)} className="text-slate-400 hover:text-indigo-500"><Copy size={16} /></button>}
-          </div>
+          {unit === 'auto' && fromTimestamp != null && (
+            <p className="text-xs text-slate-500 -mt-2 mb-4">{t('tools.timestampConverter.detected', { unit: unitLabels[usedUnit] })}</p>
+          )}
+          {renderResults(fromTimestamp, ns => [
+            ['UTC', toIso(ns)],
+            [t('tools.timestampConverter.localTime', { zone: timeZone }), toLocal(ns)],
+          ])}
         </Card>
 
         {/* Date -> TS */}
@@ -201,12 +177,16 @@ export const TimestampConverter: React.FC = () => {
             />
             <p className="text-xs text-slate-400 mt-1">{t('tools.timestampConverter.isoFormat')}</p>
           </div>
-          <Button onClick={convertDate} variant="secondary" className="w-full mb-4">{t('tools.timestampConverter.convert')} <ArrowRight size={16} className="ml-2" /></Button>
-          
-          <div className="bg-slate-50 dark:bg-slate-950 p-4 rounded-lg border border-slate-200 dark:border-slate-800 min-h-[60px] relative">
-            <pre className="font-mono text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{outputTs || 'Result...'}</pre>
-            {outputTs && <button onClick={() => copyToClipboard(outputTs)} className="absolute top-4 right-4 text-slate-400 hover:text-indigo-500"><Copy size={16} /></button>}
-          </div>
+          {renderResults(fromDate, ns => {
+            const units = toUnits(ns);
+            return [
+              [unitLabels.s, units.s],
+              [unitLabels.ms, units.ms],
+              [unitLabels.ns, units.ns],
+              ['UTC', toIso(ns)],
+              [t('tools.timestampConverter.localTime', { zone: timeZone }), toLocal(ns)],
+            ];
+          })}
         </Card>
       </div>
     </div>

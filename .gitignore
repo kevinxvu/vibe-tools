@@ -14,6 +14,7 @@ coverage-all.out
 !README.MD
 !README_VN.MD
 !TECHNICAL.md
+!AGENTS.md
 
 /server
 /vendor
@@ -25,7 +26,6 @@ coverage-all.out
 /.vs
 .env
 test.go
-*_test.go
 .vscode
 *.tar
 /fontend/dist/*

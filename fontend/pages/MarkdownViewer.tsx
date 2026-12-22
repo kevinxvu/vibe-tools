@@ -19,6 +19,7 @@ export const MarkdownViewer: React.FC = () => {
   const [markdown, setMarkdown] = useState<string>(DEFAULT_MARKDOWN);
   const [fileName, setFileName] = useState('document.md');
   const [loading, setLoading] = useState(false);
+  const [draft, setDraft] = useState(''); // Formatted text so far; the document only changes once it is complete
   const [activeTab, setActiveTab] = useState<'editor' | 'preview'>('editor');
   const [isFullScreen, setIsFullScreen] = useState(false);
   
@@ -137,7 +138,7 @@ export const MarkdownViewer: React.FC = () => {
 
     setLoading(true);
     try {
-      const text = await formatMarkdown(markdown);
+      const text = await formatMarkdown(markdown, setDraft);
       if (text) {
         setMarkdown(text);
         showToast(t('tools.markdownViewer.formatted'), 'success');
@@ -146,6 +147,7 @@ export const MarkdownViewer: React.FC = () => {
       showToast(err.message || 'Failed to format markdown.', 'error');
     } finally {
       setLoading(false);
+      setDraft('');
     }
   };
 
@@ -219,8 +221,9 @@ export const MarkdownViewer: React.FC = () => {
                </div>
              </div>
              <CodeEditor 
-               value={markdown} 
-               onChange={setMarkdown} 
+               value={draft || markdown}
+               onChange={setMarkdown}
+               readOnly={loading} 
                placeholder="# Start typing markdown..."
                textareaRef={editorRef}
                onScroll={handleEditorScroll}

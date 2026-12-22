@@ -31,7 +31,9 @@
     "preview": "Xem trước",
     "loading": "Đang tải...",
     "fileSaved": "Đã lưu file thành công",
-    "failedToSaveFile": "Lưu file thất bại"
+    "failedToSaveFile": "Lưu file thất bại",
+    "loadFailed": "Không tải được trang này. Có thể ứng dụng vừa được cập nhật.",
+    "reload": "Tải lại"
   },
   "auth": {
     "welcomeBack": "Chào mừng trở lại",
@@ -232,7 +234,18 @@
       "fileSaved": "Đã lưu file thành công",
       "loadedFile": "Đã tải {{filename}}",
       "code": "Code",
-      "tree": "Cây"
+      "tree": "Cây",
+      "csvToJson": "CSV → JSON",
+      "csvConverted": "Đã chuyển CSV thành JSON",
+      "csvInvalid": "Dữ liệu không giống CSV có dòng tiêu đề và ít nhất hai cột",
+      "csvUnavailable": "Chỉ hiển thị được CSV cho một object hoặc danh sách object",
+      "csvCopied": "Đã sao chép CSV vào clipboard",
+      "search": "Tìm key và giá trị...",
+      "noMatches": "Không tìm thấy",
+      "previousMatch": "Kết quả trước",
+      "nextMatch": "Kết quả sau",
+      "copyPath": "Sao chép đường dẫn",
+      "pathCopied": "Đã sao chép {{path}}"
     },
     "httpClient": {
       "pageTitle": "HTTP Client",
@@ -262,11 +275,20 @@
       "noParams": "Chưa có tham số. Thêm mới hoặc nhập vào URL.",
       "requestFailed": "Yêu cầu thất bại",
       "corsHint": "Có thể do chính sách CORS trên server. Thử gọi từ phía backend hoặc cho phép cross-origin requests.",
-      "waitingForInput": "Gửi một yêu cầu để xem phản hồi ở đây."
+      "waitingForInput": "Gửi một yêu cầu để xem phản hồi ở đây.",
+      "history": "Lịch sử",
+      "noHistory": "Chưa có yêu cầu nào",
+      "clearHistory": "Xóa lịch sử",
+      "historyNote": "Lưu trong trình duyệt này, không kèm mật khẩu, token hay key.",
+      "failed": "Lỗi",
+      "emptyBody": "Phản hồi không có nội dung",
+      "noHeaders": "Không có header nào đọc được",
+      "headersNote": "Trình duyệt ẩn header của trang khác, trừ khi server khai báo trong Access-Control-Expose-Headers.",
+      "copyResponse": "Sao chép phản hồi"
     },
     "jwtTool": {
       "pageTitle": "JWT Decoder / Encoder",
-      "pageDescription": "Giải mã, xác minh và tạo JSON Web Token bằng thuật toán HS256.",
+      "pageDescription": "Giải mã, xác minh và tạo JSON Web Token ký bằng HS256, HS384 hoặc HS512.",
       "decoder": "Giải mã",
       "encoder": "Tạo mã",
       "encodedToken": "Token đã mã hóa",
@@ -277,7 +299,7 @@
       "signatureInvalid": "Chữ ký không hợp lệ",
       "header": "Header",
       "payload": "Payload",
-      "verifySignature": "Xác minh chữ ký (HS256)",
+      "verifySignature": "Xác minh chữ ký ({{alg}})",
       "enterSecretToVerify": "Nhập secret để xác minh...",
       "generateToken": "Tạo Token",
       "generatedToken": "Token đã tạo",
@@ -288,7 +310,12 @@
       "validFormat": "Định dạng JWT hợp lệ",
       "invalidFormat": "Định dạng JWT không hợp lệ",
       "invalidSignature": "Chữ ký không hợp lệ",
-      "fixJson": "Sửa JSON không hợp lệ để tạo token"
+      "fixJson": "Sửa JSON, hoặc chọn HS256, HS384, HS512 và nhập secret để tạo token",
+      "unsupportedAlg": "Không xác minh được chữ ký {{alg}}. Hỗ trợ: {{supported}}.",
+      "algorithm": "Thuật toán",
+      "active": "Còn hạn, hết hạn {{time}}",
+      "expired": "Đã hết hạn {{time}}",
+      "notYetValid": "Chưa có hiệu lực, bắt đầu {{time}}"
     },
     "base64Converter": {
       "pageTitle": "Base64 Converter",
@@ -362,11 +389,18 @@
       "nanoseconds": "Nano giây",
       "convert": "Chuyển đổi",
       "isoFormat": "Chấp nhận định dạng ISO 8601 / RFC 3339",
-      "copiedToClipboard": "Đã sao chép vào clipboard"
+      "copiedToClipboard": "Đã sao chép vào clipboard",
+      "microseconds": "Micro giây",
+      "unit": "Đơn vị",
+      "auto": "Tự nhận",
+      "detected": "Đã nhận: {{unit}}",
+      "localTime": "Giờ địa phương ({{zone}})",
+      "invalid": "Giá trị không hợp lệ",
+      "resultHint": "Kết quả hiện ở đây"
     },
     "stringHash": {
       "pageTitle": "String Hash & Crypto",
-      "pageDescription": "Tạo hash mật mã (MD5, SHA, Keccak) và mã hóa từ chuỗi đầu vào.",
+      "pageDescription": "Tạo hash cho văn bản hoặc file (MD5, SHA, Keccak), hỗ trợ HMAC, và mã hóa văn bản.",
       "inputText": "Văn bản đầu vào",
       "placeholder": "Nhập văn bản để hash...",
       "computedHashes": "Các hash đã tính",
@@ -380,7 +414,13 @@
       "sha1": "SHA-1",
       "sha256": "SHA-256",
       "sha512": "SHA-512",
-      "sha3": "SHA-3 (Keccak)"
+      "sha3": "SHA-3 (Keccak)",
+      "chooseFile": "File",
+      "backToText": "Quay lại văn bản",
+      "useHmac": "HMAC (hash kèm khóa bí mật)",
+      "hmacKey": "Khóa bí mật (không được lưu)",
+      "waiting": "Đang chờ dữ liệu...",
+      "enterKey": "Nhập khóa HMAC"
     },
     "urlConverter": {
       "pageTitle": "URL Encoder / Decoder",

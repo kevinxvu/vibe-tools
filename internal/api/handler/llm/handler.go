@@ -1,6 +1,7 @@
 package llm
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"strings"
@@ -37,6 +38,7 @@ func NewHTTP(svc llm.Service, auth model.Auth, eg *echo.Group) {
 // @Description	Takes a raw chat log between a User and AI Assistant and converts it into a structured technical article
 // @Accept			json
 // @Produce		json
+// @Produce		text/event-stream
 // @Tags			llm
 // @ID				llmChatToArticle
 // @Param			request						body		llm.ChatToArticleData	true	"ChatToArticleData"
@@ -50,11 +52,9 @@ func (h *HTTP) chatToArticle(c echo.Context) error {
 	if err := c.Bind(&r); err != nil {
 		return err
 	}
-	resp, err := h.svc.ChatToArticle(c.Request().Context(), h.auth.User(c), r)
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, resp)
+	return respond(c, func(ctx context.Context) (*llm.ChatToArticleResp, error) {
+		return h.svc.ChatToArticle(ctx, h.auth.User(c), r)
+	})
 }
 
 // @Security		BearerToken
@@ -62,6 +62,7 @@ func (h *HTTP) chatToArticle(c echo.Context) error {
 // @Description	Transcribes an audio/video file using Whisper and translates the result to the target language
 // @Accept			multipart/form-data
 // @Produce		json
+// @Produce		text/event-stream
 // @Tags			llm
 // @ID				llmAiTranscriber
 // @Param			file						formData	file	true	"Audio/video file to transcribe"
@@ -96,11 +97,9 @@ func (h *HTTP) aiTranscriber(c echo.Context) error {
 		return err
 	}
 
-	resp, err := h.svc.AiTranscriber(c.Request().Context(), h.auth.User(c), r)
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, resp)
+	return respond(c, func(ctx context.Context) (*llm.AiTranscriberResp, error) {
+		return h.svc.AiTranscriber(ctx, h.auth.User(c), r)
+	})
 }
 
 // @Security		BearerToken
@@ -133,6 +132,7 @@ func (h *HTTP) emailGenerator(c echo.Context) error {
 // @Description	Reformats raw Markdown text following CommonMark / GitHub Flavored Markdown best practices
 // @Accept			json
 // @Produce		json
+// @Produce		text/event-stream
 // @Tags			llm
 // @ID				llmMarkdownFormat
 // @Param			request						body		llm.MarkdownFormatData	true	"MarkdownFormatData"
@@ -146,11 +146,9 @@ func (h *HTTP) markdownFormat(c echo.Context) error {
 	if err := c.Bind(&r); err != nil {
 		return err
 	}
-	resp, err := h.svc.MarkdownFormat(c.Request().Context(), h.auth.User(c), r)
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, resp)
+	return respond(c, func(ctx context.Context) (*llm.MarkdownFormatResp, error) {
+		return h.svc.MarkdownFormat(ctx, h.auth.User(c), r)
+	})
 }
 
 // @Security		BearerToken
@@ -158,6 +156,7 @@ func (h *HTTP) markdownFormat(c echo.Context) error {
 // @Description	Generates valid Mermaid chart source from a natural-language description in any language
 // @Accept			json
 // @Produce		json
+// @Produce		text/event-stream
 // @Tags			llm
 // @ID				llmMermaidGenerator
 // @Param			request							body		llm.MermaidGeneratorData	true	"MermaidGeneratorData"
@@ -174,11 +173,9 @@ func (h *HTTP) mermaidGenerator(c echo.Context) error {
 	if err := c.Validate(r); err != nil {
 		return err
 	}
-	resp, err := h.svc.MermaidGenerator(c.Request().Context(), h.auth.User(c), r)
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, resp)
+	return respond(c, func(ctx context.Context) (*llm.MermaidGeneratorResp, error) {
+		return h.svc.MermaidGenerator(ctx, h.auth.User(c), r)
+	})
 }
 
 // @Security		BearerToken
@@ -186,6 +183,7 @@ func (h *HTTP) mermaidGenerator(c echo.Context) error {
 // @Description	Extracts text from an image using a vision-capable LLM
 // @Accept			multipart/form-data
 // @Produce		json
+// @Produce		text/event-stream
 // @Tags			llm
 // @ID				llmOcr
 // @Param			image			formData	file	true	"Image file (jpeg, png, gif, webp)"
@@ -223,11 +221,9 @@ func (h *HTTP) ocr(c echo.Context) error {
 		return err
 	}
 
-	resp, err := h.svc.Ocr(c.Request().Context(), h.auth.User(c), r)
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, resp)
+	return respond(c, func(ctx context.Context) (*llm.OcrResp, error) {
+		return h.svc.Ocr(ctx, h.auth.User(c), r)
+	})
 }
 
 // @Security		BearerToken
@@ -295,6 +291,7 @@ func (h *HTTP) smartChatReply(c echo.Context) error {
 // @Description	Translates input text from a source language to a target language using a professional AI translator
 // @Accept			json
 // @Produce		json
+// @Produce		text/event-stream
 // @Tags			llm
 // @ID				llmAiTranslator
 // @Param			request						body		llm.AiTranslatorData	true	"AiTranslatorData"
@@ -308,11 +305,9 @@ func (h *HTTP) aiTranslator(c echo.Context) error {
 	if err := c.Bind(&r); err != nil {
 		return err
 	}
-	resp, err := h.svc.AiTranslator(c.Request().Context(), h.auth.User(c), r)
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, resp)
+	return respond(c, func(ctx context.Context) (*llm.AiTranslatorResp, error) {
+		return h.svc.AiTranslator(ctx, h.auth.User(c), r)
+	})
 }
 
 // @Security		BearerToken
@@ -320,6 +315,7 @@ func (h *HTTP) aiTranslator(c echo.Context) error {
 // @Description	Summarizes and translates text based on the selected mode and target language
 // @Accept			json
 // @Produce		json
+// @Produce		text/event-stream
 // @Tags			llm
 // @ID				llmTextSummarizer
 // @Param			request						body		llm.TextSummarizerData	true	"TextSummarizerData"
@@ -333,9 +329,7 @@ func (h *HTTP) textSummarizer(c echo.Context) error {
 	if err := c.Bind(&r); err != nil {
 		return err
 	}
-	resp, err := h.svc.TextSummarizer(c.Request().Context(), h.auth.User(c), r)
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, resp)
+	return respond(c, func(ctx context.Context) (*llm.TextSummarizerResp, error) {
+		return h.svc.TextSummarizer(ctx, h.auth.User(c), r)
+	})
 }

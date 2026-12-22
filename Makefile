@@ -171,6 +171,9 @@ fe.check: ## Check frontend TypeScript errors
 	@echo "🔍 Checking frontend TypeScript errors..."
 	cd fontend && npx tsc --noEmit
 
+fe.test: ## Run frontend unit tests
+	cd fontend && npm test
+
 fe.audit: ## Check frontend security vulnerabilities
 	@echo "🔒 Running frontend security audit..."
 	cd fontend && npm audit

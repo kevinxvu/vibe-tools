@@ -31,6 +31,7 @@ export default defineConfig(({ mode }) => {
             log: false,
             numbersToExpressions: true,
             renameGlobals: false,
+            reservedStrings: ['^\\./pages/', '^mermaid$'], // Rollup must be able to read import() paths
             selfDefending: true,
             simplify: true,
             splitStrings: true,
@@ -74,14 +75,11 @@ export default defineConfig(({ mode }) => {
         },
         rollupOptions: {
           output: {
+            // Only what every page needs; other libraries follow the pages that import them
             manualChunks: {
               'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-              'vendor-crypto': ['bcryptjs', 'crypto-js'],
               'vendor-http': ['axios'],
               'vendor-icons': ['lucide-react'],
-              // One chunk: the highlighter shares hast helpers with the rehype plugins
-              'vendor-markdown': ['react-syntax-highlighter', 'react-markdown', 'remark-gfm', 'rehype-raw', 'rehype-sanitize', 'rehype-slug'],
-              'vendor-mermaid': ['mermaid'],
               'vendor-i18n': ['i18next', 'react-i18next', 'i18next-browser-languagedetector'],
             },
           }

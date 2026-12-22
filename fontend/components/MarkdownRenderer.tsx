@@ -1,7 +1,6 @@
 import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import ReactMarkdown, { type Components } from 'react-markdown';
-import mermaid from 'mermaid';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { useTheme } from '../context/ThemeContext';
@@ -89,6 +88,7 @@ const MermaidBlock: React.FC<{ code: string }> = ({ code }) => {
         const renderId = `mermaid-${Math.random().toString(36).slice(2, 9)}-${renderCountRef.current++}`;
         const renderTask = mermaidRenderQueue.then(async () => {
           if (cancelled) return ''; // Superseded while waiting, e.g. by further typing
+          const { default: mermaid } = await import('mermaid'); // Large, so only loaded for diagrams
           mermaid.initialize({
             startOnLoad: false,
             theme: theme === 'dark' ? 'dark' : 'default',
@@ -306,6 +306,12 @@ const CodeBlock: React.FC<{ language: string; code: string }> = ({ language, cod
 const Diagram = React.memo(MermaidBlock);
 const Code = React.memo(CodeBlock);
 
+/** True while the text is still being written, when a diagram would be incomplete. */
+const StreamingContext = React.createContext(false);
+
+const DiagramOrSource: React.FC<{ code: string }> = ({ code }) =>
+  React.useContext(StreamingContext) ? <Code language="mermaid" code={code} /> : <Diagram code={code} />;
+
 // ── Markdown Elements ──────────────────────────────────────────────────────────
 
 /** Text of a syntax tree node, with <br> as a line break. */
@@ -367,7 +373,7 @@ const COMPONENTS: Components = {
     const className = [code?.properties?.className ?? []].flat().join(' ');
     const language = /language-(\S+)/.exec(className)?.[1] ?? String(node?.properties?.lang ?? '');
     const text = nodeText(node).replace(/\n$/, '');
-    return language.toLowerCase() === 'mermaid' ? <Diagram code={text.trim()} /> : <Code language={language} code={text} />;
+    return language.toLowerCase() === 'mermaid' ? <DiagramOrSource code={text.trim()} /> : <Code language={language} code={text} />;
   },
   blockquote: ({ node, ...props }) => <blockquote className="border-l-4 border-indigo-400 pl-4 py-1 my-4 text-slate-600 dark:text-slate-400 italic bg-slate-50 dark:bg-slate-800/50 rounded-r" {...props} />,
   table: ({ node, ...props }) => <div className="overflow-x-auto my-4"><table {...props} className="min-w-full border-collapse" /></div>,
@@ -383,6 +389,8 @@ const COMPONENTS: Components = {
 
 interface MarkdownRendererProps {
   children: string;
+  /** The text is still being written: show diagrams as code until it is complete. */
+  streaming?: boolean;
   className?: string;
   scrollRef?: React.RefObject<HTMLDivElement>;
   onScroll?: (e: React.UIEvent<HTMLDivElement>) => void;
@@ -390,6 +398,7 @@ interface MarkdownRendererProps {
 
 export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   children,
+  streaming = false,
   className = '',
   scrollRef,
   onScroll,
@@ -407,7 +416,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       onScroll={onScroll}
       className={`markdown-body text-slate-800 dark:text-slate-200 overflow-y-auto w-full break-words scrollbar-thin ${className}`}
     >
-      {content}
+      <StreamingContext.Provider value={streaming}>{content}</StreamingContext.Provider>
     </div>
   );
 };

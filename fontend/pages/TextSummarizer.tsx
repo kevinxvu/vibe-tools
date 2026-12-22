@@ -63,7 +63,7 @@ export const TextSummarizer: React.FC = () => {
     setSummary('');
 
     try {
-      const text = await summarizeText(inputText, mode, targetLang);
+      const text = await summarizeText(inputText, mode, targetLang, setSummary);
       setSummary(text);
       if (text) showToast(t('tools.textSummarizer.successToast'), 'success');
     } catch (err: any) {
@@ -168,7 +168,7 @@ export const TextSummarizer: React.FC = () => {
             </div>
 
             <div className="flex-1 overflow-auto p-0 relative bg-white dark:bg-slate-900">
-              {loading && (
+              {loading && !summary && (
                 <div className="absolute inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-10 flex flex-col items-center justify-center">
                   <Loader2 className="animate-spin text-indigo-500 mb-2" size={32} />
                   <p className="text-slate-500 text-sm animate-pulse">{t('tools.textSummarizer.aiReading')}</p>
@@ -183,7 +183,7 @@ export const TextSummarizer: React.FC = () => {
               )}
 
               {summary && (
-                <MarkdownRenderer className="p-6">{summary}</MarkdownRenderer>
+                <MarkdownRenderer className="p-6" streaming={loading}>{summary}</MarkdownRenderer>
               )}
             </div>
           </Card>
@@ -207,7 +207,7 @@ export const TextSummarizer: React.FC = () => {
             </div>
           </div>
           <div className="flex-1 overflow-auto p-8 max-w-5xl mx-auto w-full">
-            <MarkdownRenderer>{summary}</MarkdownRenderer>
+            <MarkdownRenderer streaming={loading}>{summary}</MarkdownRenderer>
           </div>
         </div>
       )}

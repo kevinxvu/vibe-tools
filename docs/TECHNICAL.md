@@ -30,7 +30,8 @@
 | API Docs | Swaggo (Swagger / OpenAPI) |
 | AI Integration | OpenAI Go SDK (chat + audio), Google GenAI / Vertex AI |
 | Frontend Framework | React 19 + TypeScript 5.8 + Vite 6 |
-| Frontend Styling | Tailwind CSS |
+| Frontend Styling | Tailwind CSS, loaded from its CDN at runtime |
+| Tests | Go `testing`, Vitest |
 | Frontend Delivery | Embedded SPA via `//go:embed` |
 
 ---
@@ -47,14 +48,17 @@ cmd/  →  internal/  →  pkg/
 - **`internal/`** — Application-specific code (handlers, services, repositories, models)
 - **`pkg/`** — Reusable infrastructure packages (database, logging, LLM, AWS, etc.)
 
+> The app currently runs **without a database**. The auth, user, and country modules, their models and repositories, and the migration tooling are kept in the code but disabled in `internal/di/wire.go` and `internal/api/router/router.go`.
+
 ### Request Flow
 
 ```
 HTTP Request
   → Echo Router (internal/api/router/)
-  → Middleware (JWT, Logger, Security)
+  → Middleware (Logger, Security, X-App-Id check on /api/v1)
   → Handler (internal/api/handler/{module}/)
   → Service (internal/api/service/{module}/)
+  → LLM provider (pkg/llm/)
 ```
 
 ---
@@ -70,7 +74,7 @@ HTTP Request
 │   └── config.go               # Runtime configuration struct
 ├── docs/                       # Technical documentation
 ├── fontend/
-│   ├── App.tsx                 # React router + route definitions
+│   ├── App.tsx                 # Routes; every page is loaded on demand
 │   ├── index.tsx               # React entry point
 │   ├── static.go               # //go:embed all:dist
 │   ├── vite.config.ts
@@ -80,13 +84,16 @@ HTTP Request
 │   │   └── internalTools.json  # Tool definitions (id, name, url, icon, order)
 │   ├── lib/
 │   │   ├── apiClient.ts        # Axios instance
+│   │   ├── streamClient.ts     # Client for streamed AI answers
+│   │   ├── *.ts                # Tool logic without UI (csv, json, jwt, hash, timestamp, …)
 │   │   ├── localStorage.ts     # Tool state persistence helpers
 │   │   ├── useToolState.ts     # Auto-save hook (500ms debounce)
 │   │   └── services/           # LLM + markdown service clients
 │   ├── locales/
 │   │   ├── en.json             # English translations
 │   │   └── vi.json             # Vietnamese translations
-│   └── pages/                  # One file per tool (32 tools)
+│   ├── pages/                  # One file per tool (32 tools)
+│   └── tests/                  # Vitest unit tests
 ├── internal/
 │   ├── api/
 │   │   ├── docs/               # Swagger/OpenAPI output (generated)
@@ -127,10 +134,10 @@ HTTP Request
 ### Prerequisites
 
 - Go `1.24+`
-- Docker and Docker Compose
+- Node.js `20+`
 - `air` — hot reload: `go install github.com/air-verse/air@latest`
-- `wire` — DI codegen: `go install github.com/google/wire/cmd/wire@latest`
-- `swag` — Swagger codegen: `go install github.com/swaggo/swag/cmd/swag@latest`
+- `wire` — DI codegen, only to change providers: `go install github.com/google/wire/cmd/wire@latest`
+- `swag` — Swagger codegen, only to update the API docs: `go install github.com/swaggo/swag/cmd/swag@latest`
 
 ### First Time Setup
 
@@ -139,15 +146,27 @@ HTTP Request
 git clone git@github.com:kevinxvu/vibe-tools.git
 cd vibe-tools
 
-# Provision database (starts Docker MariaDB container)
-make provision
+# Install frontend dependencies
+make fe.install
 
-# Start with hot reload
+# Build the frontend and start the server with hot reload
 make dev
 ```
 
 - App: `http://localhost:8080`
-- Swagger UI: `http://localhost:8080/docs/index.html`
+- Swagger UI: `http://localhost:8080/docs/index.html` (requires `IS_ENABLE_API_DOCS=true`)
+
+To work on the frontend with instant updates, also run `make fe.dev` and open `http://localhost:3000`; it forwards `/api` to port 8080.
+
+### Tests
+
+```bash
+make test       # Go tests with race detector and coverage
+make fe.test    # Frontend unit tests
+make fe.check   # TypeScript type check
+```
+
+Go embeds `fontend/dist`, so build the frontend once (`make fe.build.dev`) before running Go commands in a fresh clone.
 
 ### Adding a New Module
 
@@ -158,6 +177,7 @@ Follow the **Service → Handler → Router** pattern:
 3. Add `ProvideXXX()` function to `internal/di/wire.go` and add field to `Application` struct
 4. Register routes in `internal/api/router/router.go`
 5. Run `make wire`
+
 ---
 
 ## Configuration Reference
@@ -168,15 +188,15 @@ Environment variable priority: **OS env > `.env` > `.env.local`**
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `STAGE` | — | Runtime stage (`development`, `production`). Affects logging behavior. |
-| `HOST` | — | Host address the server binds to (e.g. `0.0.0.0`). |
-| `PORT` | — | TCP port (e.g. `8080`). |
-| `READ_TIMEOUT` | — | HTTP read timeout in seconds. |
-| `WRITE_TIMEOUT` | — | HTTP write timeout in seconds. |
-| `ALLOW_ORIGINS` | — | Comma-separated CORS allowed origins. Use `*` in development only. |
-| `DEBUG` | `false` | Enable verbose debug logging. |
-| `DB_LOG` | `false` | Enable GORM SQL query logging. |
-| `APP_ID` | `vibetools` | Application identifier. |
+| `STAGE` | `production` | Runtime stage (`development`, `production`). Affects logging behavior. |
+| `HOST` | — | Host name shown in the Swagger docs. The server always listens on all interfaces. |
+| `PORT` | `8080` | TCP port. |
+| `READ_TIMEOUT` | `30` | HTTP read timeout in **minutes**. |
+| `WRITE_TIMEOUT` | `30` | HTTP write timeout in **minutes**. Must be longer than `LLM_TIMEOUT`. |
+| `ALLOW_ORIGINS` | `*` | Comma-separated CORS allowed origins. Use `*` in development only. |
+| `DEBUG` | `true` | Verbose logging, **including request and response bodies**. Set to `false` in production. |
+| `DB_LOG` | `false` | Enable GORM SQL query logging. Unused while the database is disabled. |
+| `APP_ID` | `vibe-tools` | Value required in the `X-App-Id` header of `/api/v1` requests. It is public, so it is not access control. |
 
 ### Frontend Runtime Config
 
@@ -184,7 +204,7 @@ The embedded React SPA does not use `fontend/.env.*` files. Frontend deployment 
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `API_BASE_URL` | empty | Optional frontend API base URL. Leave empty when the SPA and API share the same origin. |
+| `API_BASE_URL` | `http://localhost:8080` | API base URL used by the browser. Set it to an empty value (`API_BASE_URL=`) to use the address the page was opened at, or to the public URL of the API. |
 | `APP_ID` | `vibe-tools` | Sent by the frontend as `X-App-Id` for protected API routes. |
 | `MARKDOWN_API_URL` | empty | Optional external Markdown Parser API base URL. Used by the backend proxy only. |
 | `MARKDOWN_API_KEY` | empty | Optional external Markdown Parser API key. Sent by the backend proxy (`/api/v1/markdown/convert/*`) and never exposed to the browser. |
@@ -196,15 +216,15 @@ The embedded React SPA does not use `fontend/.env.*` files. Frontend deployment 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `IS_ENABLE_API_DOCS` | `false` | Enable Swagger UI at `/docs/index.html`. Disable in production. |
-| `API_DOCS_PATH` | — | Path prefix for Swagger files. |
+| `API_DOCS_PATH` | `docs` | Path prefix for Swagger files. |
 
 ### LLM (AI Features)
 
 | Variable | Default | Description |
 | --- | --- | --- |
 | `LLM_PROVIDER` | `openai` | Active provider: `openai` or `genai`. |
-| `LLM_TEXT_MODEL` | — | Model name for text/chat completions (e.g. `gpt-4o`). |
-| `LLM_AUDIO_MODEL` | — | Model name for audio transcription (e.g. `whisper-1`). |
+| `LLM_TEXT_MODEL` | `gpt-5.5` | Model name for text/chat completions. |
+| `LLM_AUDIO_MODEL` | `whisper-1` | Model name for audio transcription. Names that do not start with `whisper` receive the audio through a chat request. |
 | `LLM_TIMEOUT` | `300` | Request timeout in seconds. |
 | `LLM_MAX_RETRIES` | `0` | Automatic retries on transient errors. |
 | `LLM_MAX_INPUT_TOKENS` | `0` | Max input tokens per request. `0` = unlimited. |
@@ -232,11 +252,14 @@ The embedded React SPA does not use `fontend/.env.*` files. Frontend deployment 
 
 ## API Reference
 
-### Public Endpoints
+### Endpoints
 
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/health` | Health check |
+| `GET` | `/runtime-config.js` | Frontend config |
+
+The endpoints below start with `/api/v1` and require the `X-App-Id` header.
 
 **LLM / AI Tools**
 
@@ -247,9 +270,30 @@ The embedded React SPA does not use `fontend/.env.*` files. Frontend deployment 
 | `POST` | `/llm/ai-translator` | Translate text with context |
 | `POST` | `/llm/email-generator` | Generate emails |
 | `POST` | `/llm/markdown-format` | Clean and format markdown |
+| `POST` | `/llm/mermaid-generator` | Generate Mermaid source from a description |
 | `POST` | `/llm/ocr` | Extract text from images |
 | `POST` | `/llm/smart-chat-reply` | Suggest chat replies |
 | `POST` | `/llm/text-summarizer` | Summarize long content |
+
+**Markdown Parser** (proxy to `MARKDOWN_API_URL`)
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `POST` | `/markdown/convert/html` | Convert HTML or text to Markdown |
+| `POST` | `/markdown/convert/url` | Convert a web page to Markdown |
+| `POST` | `/markdown/convert/file` | Convert a document to Markdown |
+
+#### Streaming
+
+With `Accept: text/event-stream`, the LLM endpoints send their answer as server-sent events while it is written. `email-generator` and `smart-chat-reply` always answer with JSON.
+
+| Event | Data | Meaning |
+| --- | --- | --- |
+| `delta` | `{"text": "..."}` | Next piece of the answer |
+| `done` | Same JSON as the normal response | Full answer; replaces the pieces |
+| `error` | Same JSON as the normal error | The answer failed after it had started |
+
+Errors before the first piece use the normal HTTP status. If the provider does not support streaming, the backend falls back to a normal request and sends only `done`. A reverse proxy in front of the app must not buffer these responses.
 
 Full interactive API docs available at `/docs/index.html` (requires `IS_ENABLE_API_DOCS=true`).
 
@@ -261,14 +305,21 @@ The LLM layer uses a factory pattern. All services receive a `llm.Provider` inte
 
 ```go
 type Provider interface {
-    Chat(ctx context.Context, req ChatRequest) (ChatResponse, error)
-    Transcribe(ctx context.Context, req TranscribeRequest) (TranscribeResponse, error)
+    ChatCompletion(ctx context.Context, req ChatRequest) (*ChatResponse, error)
+    ChatCompletionStream(ctx context.Context, req ChatRequest, handler StreamHandler) (*ChatResponse, error)
+    TranscribeAudio(ctx context.Context, req AudioRequest) (*AudioResponse, error)
+    TranscribeAudioWithPrompt(ctx context.Context, req AudioWithPromptRequest) (*ChatResponse, error)
+    TranslateAudio(ctx context.Context, req AudioRequest) (*AudioResponse, error)
+    GetTotalTokensUsed() int64
+    ModelNames() ModelNames
 }
 ```
 
 **Provider selection** is controlled by `LLM_PROVIDER`:
 - `openai` — uses `pkg/llm/openai`, compatible with OpenAI API, Azure OpenAI, and Gemini OpenAI-compatible endpoint
 - `genai` — uses `pkg/llm/genai`, supports Gemini Developer API and Vertex AI
+
+Without credentials the app still starts, and LLM endpoints answer `503`.
 
 **DI wiring** (`internal/di/wire.go`):
 ```
@@ -303,7 +354,7 @@ The React frontend is built into `fontend/dist/` and embedded into the Go binary
 
 ```go
 //go:embed all:dist
-var dist embed.FS
+var DistFS embed.FS
 ```
 
 > **Critical**: Use `all:dist`, not `dist`. Without `all:`, files starting with `_` or `.` are excluded — Vite outputs chunks like `_basePickBy-*.js` that would silently go missing.
@@ -320,6 +371,7 @@ make install        # npm install
 make dev            # Dev server → http://localhost:3000
 make build          # Build production bundle
 make check          # TypeScript type check
+npm test            # Unit tests
 ```
 
 Or from project root:
@@ -328,43 +380,47 @@ Or from project root:
 make fe.install
 make fe.dev
 make fe.build
+make fe.check
+make fe.test
 ```
 
 ### Adding a New Tool (Frontend)
 
 1. Add entry to `fontend/data/internalTools.json` (`id`, `name`, `categories`, `url`, `iconName`, `isEnable`, `order`)
 2. Create `fontend/pages/YourTool.tsx`
-3. Add route in `fontend/App.tsx`
-4. Add translation keys to `fontend/locales/en.json` and `fontend/locales/vi.json`
+3. Add a `lazy()` import and a route in `fontend/App.tsx`
+4. Add the icon to `ICON_MAP` in both `fontend/components/Sidebar.tsx` and `fontend/pages/Dashboard.tsx`
+5. Add translation keys to `fontend/locales/en.json` and `fontend/locales/vi.json`
+6. Put logic that needs no UI in `fontend/lib/` and test it in `fontend/tests/`
+7. Update the tool lists in `README.MD` and `README_VN.MD`
 
 ---
 
 ## Docker & Deployment
 
 ```bash
+make fe.build       # Required first: the image embeds fontend/dist
 make docker.build   # Build Docker image
-make docker.run     # Run container (requires DB at host.docker.internal:3306)
+make docker.run     # Run container
 make docker.stop    # Stop and remove container
 make docker.logs    # Tail container logs
 make docker.export  # Export image as tar
 ```
 
-The container entrypoint script (`scripts/docker-entrypoint.sh`) runs pending migrations before starting the HTTP server.
-
 **Health check:** `GET /health`
-
-**Linux note:** On Linux Docker hosts, use `172.17.0.1` instead of `host.docker.internal` to reach the host database.
 
 ---
 
 ## Development Commands
 
 ```bash
-make provision              # First-time: start Docker DB + run migrations
+make fe.install             # Install frontend dependencies
 make dev                    # Start app with hot reload (air)
 make specs                  # Generate Swagger docs (swag)
 make wire                   # Regenerate Wire DI code
-make test.cover             # Run tests and open coverage report
+make test                   # Run Go tests
+make test.cover             # Run Go tests and open coverage report
+make fe.test                # Run frontend tests
 
 make build.linux            # Cross-compile for Linux (amd64)
 make build.windows          # Cross-compile for Windows

@@ -90,7 +90,7 @@ Rules:
    - Regardless of the input language, the FINAL OUTPUT MUST BE WRITTEN IN **%s**.
    - Translate concepts naturally, do not just word-for-word translate. Keep code keywords (like function names) in English where appropriate for technical accuracy.`, langLabel)
 
-	resp, err := s.llm.ChatCompletion(ctx, llmpkg.ChatRequest{
+	resp, err := s.completeText(ctx, llmpkg.ChatRequest{
 		SystemPrompt: &systemPrompt,
 		Temperature:  &temperature,
 		Messages: []llmpkg.Message{
@@ -203,7 +203,7 @@ TASKS:
 	)
 	prompt += formatSuffix
 
-	chatResp, err := s.llm.ChatCompletion(ctx, llmpkg.ChatRequest{
+	chatResp, err := s.completeText(ctx, llmpkg.ChatRequest{
 		Messages: []llmpkg.Message{
 			{Role: "user", Content: prompt},
 		},
@@ -248,7 +248,7 @@ RULES:
 4. If the input is idiomatic or slang, translate the *meaning* to the target language's equivalent, unless instructed otherwise by context.`,
 		sourceLangLabel, targetLangLabel, ctxLabel)
 
-	resp, err := s.llm.ChatCompletion(ctx, llmpkg.ChatRequest{
+	resp, err := s.completeText(ctx, llmpkg.ChatRequest{
 		SystemPrompt: &systemPrompt,
 		Temperature:  &temperature,
 		Messages: []llmpkg.Message{
@@ -329,7 +329,7 @@ RULES:
 6. **CRITICAL: DO NOT CHANGE THE CONTENT.** Do not summarize, do not rewrite text, do not fix grammar. ONLY fix the Markdown syntax and whitespace.
 7. Return ONLY the formatted Markdown string. Do not wrap in code blocks.`
 
-	resp, err := s.llm.ChatCompletion(ctx, llmpkg.ChatRequest{
+	resp, err := s.completeText(ctx, llmpkg.ChatRequest{
 		SystemPrompt: &systemPrompt,
 		Temperature:  &temperature,
 		Messages: []llmpkg.Message{
@@ -374,7 +374,7 @@ RULES:
 6. The first line must be a Mermaid diagram declaration such as flowchart TD, sequenceDiagram, classDiagram, stateDiagram-v2, erDiagram, journey, gantt, or mindmap.
 7. Avoid unsupported Markdown formatting inside node labels.`, diagramType)
 
-	resp, err := s.llm.ChatCompletion(ctx, llmpkg.ChatRequest{
+	resp, err := s.completeText(ctx, llmpkg.ChatRequest{
 		SystemPrompt: &systemPrompt,
 		Temperature:  &temperature,
 		Messages: []llmpkg.Message{
@@ -411,7 +411,7 @@ func (s *LLMService) Ocr(ctx context.Context, authUsr *model.AuthUser, data OcrD
 
 	dataURL := fmt.Sprintf("data:%s;base64,%s", data.MimeType, base64.StdEncoding.EncodeToString(data.Image))
 
-	resp, err := s.llm.ChatCompletion(ctx, llmpkg.ChatRequest{
+	resp, err := s.completeText(ctx, llmpkg.ChatRequest{
 		Messages: []llmpkg.Message{
 			{Role: "user", Content: promptText, ImageURLs: []string{dataURL}},
 		},
@@ -549,7 +549,7 @@ OUTPUT FORMAT:
 - Do not include conversational filler like "Here is the summary".
 - Ensure the output language is **%s**.`, langLabel, data.Mode, modeDesc, langLabel)
 
-	resp, err := s.llm.ChatCompletion(ctx, llmpkg.ChatRequest{
+	resp, err := s.completeText(ctx, llmpkg.ChatRequest{
 		SystemPrompt: &systemPrompt,
 		Temperature:  &temperature,
 		Messages: []llmpkg.Message{

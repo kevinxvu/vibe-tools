@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   Send, Plus, Trash2, Loader2, Clock, Database, AlertCircle, 
-  Terminal, Copy, Download, FileJson, FileCode, FileText 
+  Terminal, Copy, History as HistoryIcon, Download, FileJson, FileCode, FileText 
 } from 'lucide-react';
 import { Button, Input, Badge, Modal } from '../components/UI';
 import { HttpRequestState, HttpResponseState } from '../types';
@@ -13,6 +13,9 @@ import { useToolState } from '../lib/useToolState';
 import { copyText } from '../lib/clipboard';
 import { parseCurl } from '../lib/curl';
 import { redactHeaders } from '../lib/localStorage';
+
+import { formatJson } from '../lib/json';
+import { addToHistory, clearHistory, loadHistory, type HistoryEntry } from '../lib/httpHistory';
 
 export const HttpClient: React.FC = () => {
   const [request, setRequest] = useState<HttpRequestState>({
@@ -28,6 +31,7 @@ export const HttpClient: React.FC = () => {
     status: null,
     statusText: null,
     data: null,
+    headers: [],
     time: null,
     size: null,
     loading: false,
@@ -35,6 +39,9 @@ export const HttpClient: React.FC = () => {
   });
 
   const [activeTab, setActiveTab] = useState<'params' | 'headers' | 'body'>('body');
+  const [responseTab, setResponseTab] = useState<'body' | 'headers'>('body');
+  const [history, setHistory] = useState<HistoryEntry[]>(loadHistory);
+  const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isCurlModalOpen, setIsCurlModalOpen] = useState(false);
   const [curlInput, setCurlInput] = useState('');
   
@@ -220,7 +227,8 @@ export const HttpClient: React.FC = () => {
   };
 
   const handleSend = async () => {
-    setResponse(prev => ({ ...prev, loading: true, error: null, data: null }));
+    setResponse({ status: null, statusText: null, data: null, headers: [], time: null, size: null, loading: true, error: null });
+    let status: number | null = null;
     const startTime = performance.now();
 
     try {
@@ -241,23 +249,24 @@ export const HttpClient: React.FC = () => {
       const res = await fetch(request.url, options);
       const endTime = performance.now();
       
-      const size = res.headers.get('content-length');
-      
-      const resContentType = res.headers.get('content-type');
-      let data;
-      
-      if (resContentType && resContentType.includes('application/json')) {
-        data = await res.json().catch(() => ({ error: 'Could not parse JSON' }));
-      } else {
-        data = await res.text();
+      status = res.status;
+      const bytes = await res.arrayBuffer();
+      let data = new TextDecoder().decode(bytes);
+      if (res.headers.get('content-type')?.includes('json')) {
+        try {
+          data = formatJson(data, '  '); // Keeps big integers exact, unlike res.json()
+        } catch {
+          // Not valid JSON after all, so show it as it is
+        }
       }
 
       setResponse({
         status: res.status,
         statusText: res.statusText,
-        data: data,
+        data,
+        headers: [...res.headers],
         time: Math.round(endTime - startTime),
-        size: size ? `${(parseInt(size) / 1024).toFixed(2)} KB` : 'Unknown',
+        size: `${(bytes.byteLength / 1024).toFixed(2)} KB`,
         loading: false,
         error: null
       });
@@ -269,6 +278,18 @@ export const HttpClient: React.FC = () => {
         error: err.message || 'Network Error'
       }));
     }
+    setHistory(prev => addToHistory(prev, request, status));
+  };
+
+  const copyResponse = () => {
+    copyText(responseTab === 'headers' ? response.headers.map(([name, value]) => `${name}: ${value}`).join('\n') : response.data ?? '');
+    showToast(t('common.copiedToClipboard'));
+  };
+
+  const openHistoryEntry = (entry: HistoryEntry) => {
+    // Copied, because the editors below change headers and params in place
+    setRequest(structuredClone(entry.request));
+    setIsHistoryOpen(false);
   };
 
   const addHeader = () => {
@@ -305,12 +326,15 @@ export const HttpClient: React.FC = () => {
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">HTTP Client</h1>
           <p className="text-sm text-slate-500">{t('tools.httpClient.pageDescription')}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="secondary" size="sm" onClick={() => setIsCurlModalOpen(true)} className="gap-2">
             <Download size={16} className="rotate-180" /> {t('tools.httpClient.importCurl')}
           </Button>
           <Button variant="secondary" size="sm" onClick={copyCurl} className="gap-2">
             <Copy size={16} /> {t('tools.httpClient.copyCurl')}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => setIsHistoryOpen(true)} className="gap-2">
+            <HistoryIcon size={16} /> {t('tools.httpClient.history')}
           </Button>
         </div>
       </div>
@@ -474,6 +498,33 @@ export const HttpClient: React.FC = () => {
              </div>
            </div>
 
+           {response.status !== null && (
+             <div className="flex items-center border-b border-slate-200 dark:border-slate-800">
+               {(['body', 'headers'] as const).map(tab => (
+                 <button
+                   key={tab}
+                   onClick={() => setResponseTab(tab)}
+                   className={`px-4 py-2 text-sm font-medium border-b-2 ${
+                     responseTab === tab
+                       ? 'text-indigo-600 dark:text-indigo-400 border-indigo-600 dark:border-indigo-400'
+                       : 'text-slate-600 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-200'
+                   }`}
+                 >
+                   {t(`tools.httpClient.${tab}`)}
+                   {tab === 'headers' && <span className="ml-2 text-xs bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded-full">{response.headers.length}</span>}
+                 </button>
+               ))}
+               <button
+                 onClick={copyResponse}
+                 className="ml-auto mr-4 text-slate-400 hover:text-indigo-500"
+                 title={t('tools.httpClient.copyResponse')}
+                 aria-label={t('tools.httpClient.copyResponse')}
+               >
+                 <Copy size={16} />
+               </button>
+             </div>
+           )}
+
            <div className="flex-1 overflow-auto relative">
              {response.loading ? (
                <div className="absolute inset-0 flex items-center justify-center bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm">
@@ -486,10 +537,25 @@ export const HttpClient: React.FC = () => {
                  <p className="text-sm opacity-80 mt-2">{response.error}</p>
                  <p className="text-xs text-slate-400 mt-4 max-w-xs">{t('tools.httpClient.corsHint')}</p>
                </div>
+             ) : response.status !== null && responseTab === 'headers' ? (
+                <div className="p-4 space-y-3">
+                  <dl className="space-y-2 text-xs sm:text-sm font-mono break-all">
+                    {response.headers.map(([name, value], i) => (
+                      <div key={i}>
+                        <dt className="inline font-semibold text-indigo-600 dark:text-indigo-400">{name}: </dt>
+                        <dd className="inline text-slate-700 dark:text-slate-300">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {!response.headers.length && <p className="text-sm text-slate-500">{t('tools.httpClient.noHeaders')}</p>}
+                  <p className="text-xs text-slate-500">{t('tools.httpClient.headersNote')}</p>
+                </div>
              ) : response.data ? (
-                <pre className="p-4 text-xs sm:text-sm font-mono text-slate-700 dark:text-slate-300 overflow-auto h-full whitespace-pre-wrap">
-                  {typeof response.data === 'object' ? JSON.stringify(response.data, null, 2) : response.data}
+                <pre className="p-4 text-xs sm:text-sm font-mono text-slate-700 dark:text-slate-300 overflow-auto h-full whitespace-pre-wrap break-words">
+                  {response.data}
                 </pre>
+             ) : response.status !== null ? (
+                <p className="p-4 text-sm text-slate-500">{t('tools.httpClient.emptyBody')}</p>
              ) : (
                <div className="h-full flex flex-col items-center justify-center text-slate-400">
                  <Send size={48} className="mb-4 opacity-20" />
@@ -499,6 +565,38 @@ export const HttpClient: React.FC = () => {
            </div>
         </div>
       </div>
+
+      <Modal isOpen={isHistoryOpen} onClose={() => setIsHistoryOpen(false)} title={t('tools.httpClient.history')}>
+        <div className="space-y-3">
+          <p className="text-xs text-slate-500">{t('tools.httpClient.historyNote')}</p>
+          {history.length === 0 ? (
+            <p className="text-sm text-slate-400 text-center py-6">{t('tools.httpClient.noHistory')}</p>
+          ) : (
+            <>
+              <ul className="max-h-[50vh] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                {history.map(entry => (
+                  <li key={entry.id}>
+                    <button
+                      onClick={() => openHistoryEntry(entry)}
+                      className="w-full text-left px-2 py-2 rounded hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                      <span className="flex items-center gap-2 text-xs">
+                        <span className="font-bold text-indigo-600 dark:text-indigo-400">{entry.request.method}</span>
+                        <Badge color={(entry.status ? getStatusColor(entry.status) : 'red') as any}>{entry.status ?? t('tools.httpClient.failed')}</Badge>
+                        <span className="ml-auto text-slate-400">{new Date(entry.time).toLocaleString()}</span>
+                      </span>
+                      <span className="block mt-1 text-xs font-mono text-slate-600 dark:text-slate-300 break-all">{entry.request.url}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <Button variant="ghost" size="sm" className="gap-1 text-red-500" onClick={() => setHistory(clearHistory())}>
+                <Trash2 size={14} /> {t('tools.httpClient.clearHistory')}
+              </Button>
+            </>
+          )}
+        </div>
+      </Modal>
 
       <Modal 
         isOpen={isCurlModalOpen} 

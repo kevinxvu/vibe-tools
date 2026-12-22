@@ -46,6 +46,7 @@ export const MermaidGenerator: React.FC = () => {
   const [diagramType, setDiagramType] = useState<MermaidDiagramType>('auto');
   const [source, setSource] = useState(DEFAULT_MERMAID);
   const [loading, setLoading] = useState(false);
+  const [draft, setDraft] = useState(''); // Source being generated; not drawn until it is complete
   const [isFullScreen, setIsFullScreen] = useState(false);
 
   const { showToast } = useToast();
@@ -78,7 +79,7 @@ export const MermaidGenerator: React.FC = () => {
       const result = await generateMermaid({
         description,
         diagram_type: diagramType,
-      });
+      }, setDraft);
       if (result.trim()) {
         setSource(result.trim());
         showToast(t('tools.mermaidGenerator.generated'), 'success');
@@ -87,6 +88,7 @@ export const MermaidGenerator: React.FC = () => {
       showToast(err.message || t('tools.mermaidGenerator.generateFailed'), 'error');
     } finally {
       setLoading(false);
+      setDraft('');
     }
   };
 
@@ -199,8 +201,9 @@ export const MermaidGenerator: React.FC = () => {
               </div>
               <div className="flex-1 min-h-0">
                 <CodeEditor
-                  value={source}
+                  value={draft || source}
                   onChange={setSource}
+                  readOnly={loading}
                   placeholder={'flowchart TD\n    A[Start] --> B[End]'}
                 />
               </div>

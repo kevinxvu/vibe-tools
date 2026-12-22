@@ -78,7 +78,7 @@ export const OcrTool: React.FC = () => {
     setResult('');
 
     try {
-      const text = await ocrExtract(imageFile, format);
+      const text = await ocrExtract(imageFile, format, setResult);
       setResult(text || 'No text detected.');
       showToast(t('tools.ocrTool.textExtracted'), 'success');
     } catch (err: any) {
@@ -250,7 +250,7 @@ export const OcrTool: React.FC = () => {
                </Button>
             </div>
             <div className="flex-1 overflow-auto p-4 relative">
-              {loading ? (
+              {loading && !result ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm z-10">
                   <Loader2 className="animate-spin text-indigo-500 mb-2" size={32} />
                   <p className="text-sm text-slate-500 font-medium">{t('tools.ocrTool.analyzing')}</p>

@@ -56,20 +56,31 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const [lineHeights, setLineHeights] = useState<number[]>([]);
   const canMeasure = lineCount <= MAX_MEASURED_LINES && safeValue.length <= MAX_MEASURED_CHARS;
 
+  const measureLines = useCallback(() => {
+    const heights = Array.from(mirrorRef.current?.children ?? [], line => (line as HTMLElement).offsetHeight);
+    setLineHeights(prev => (prev.length === heights.length && prev.every((height, i) => height === heights[i]) ? prev : heights));
+  }, []);
+
+  // Also runs when Tailwind adds the styles of a page that was just loaded
   useEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
-    const observer = new ResizeObserver(() => setTextWidth(textarea.clientWidth));
+    const observer = new ResizeObserver(() => {
+      setTextWidth(textarea.clientWidth);
+      measureLines();
+    });
     observer.observe(textarea);
+    if (mirrorRef.current) observer.observe(mirrorRef.current);
     return () => observer.disconnect();
-  }, []);
+  }, [canMeasure, measureLines]);
 
+  // clientWidth also shrinks when a scrollbar appears, which ResizeObserver does not report.
+  // Must not depend on textWidth: without styles the mirror widens the textarea, which would never settle.
   useLayoutEffect(() => {
-    // clientWidth also shrinks when a scrollbar appears, which ResizeObserver does not report
     if (textareaRef.current) setTextWidth(textareaRef.current.clientWidth);
-    const mirror = mirrorRef.current;
-    setLineHeights(mirror ? Array.from(mirror.children, line => (line as HTMLElement).offsetHeight) : []);
-  }, [safeValue, textWidth, canMeasure]);
+  }, [safeValue]);
+
+  useLayoutEffect(measureLines, [safeValue, textWidth, canMeasure, measureLines]);
 
   const handleScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
     // Sync line numbers

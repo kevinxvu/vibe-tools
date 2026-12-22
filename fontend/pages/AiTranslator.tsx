@@ -60,7 +60,8 @@ export const AiTranslator: React.FC = () => {
         source_lang: sourceLang,
         target_lang: targetLang,
         context,
-      });
+      }, setOutputText);
+
 
       setOutputText(text);
       if (text) showToast(t('tools.aiTranslator.successToast'), 'success');
@@ -176,7 +177,7 @@ export const AiTranslator: React.FC = () => {
           <Card className="min-h-[260px] h-[320px] lg:h-full flex flex-col p-0 overflow-hidden border-2 border-indigo-100 dark:border-slate-700 bg-white dark:bg-slate-900">
             <div className="bg-slate-50 dark:bg-slate-800/50 px-3 sm:px-4 py-2 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
               <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                {t('tools.aiTranslator.result')} {outputText && <Badge color="green">{t('tools.aiTranscriber.done')}</Badge>}
+                {t('tools.aiTranslator.result')} {outputText && !loading && <Badge color="green">{t('tools.aiTranscriber.done')}</Badge>}
               </span>
               <Button variant="ghost" size="sm" onClick={copyToClipboard} disabled={!outputText} className="gap-1 h-8 text-xs">
                 <Copy size={14} /> {t('common.copy')}
@@ -184,7 +185,7 @@ export const AiTranslator: React.FC = () => {
             </div>
 
             <div className="flex-1 overflow-hidden relative">
-              {loading && (
+              {loading && !outputText && (
                 <div className="absolute inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-10 flex flex-col items-center justify-center">
                   <Loader2 className="animate-spin text-indigo-500 mb-2" size={32} />
                   <p className="text-slate-500 text-sm animate-pulse">{t('tools.aiTranslator.aiWorking')}</p>
