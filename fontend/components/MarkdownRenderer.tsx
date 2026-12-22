@@ -5,6 +5,7 @@ import mermaid from 'mermaid';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
 import { useTheme } from '../context/ThemeContext';
+import { copyText } from '../lib/clipboard';
 
 let mermaidRenderQueue: Promise<unknown> = Promise.resolve();
 
@@ -234,7 +235,7 @@ const CodeBlock: React.FC<{ language: string; code: string }> = ({ language, cod
   const [copied, setCopied] = useState(false);
 
   const handleCopy = useCallback(async () => {
-    await navigator.clipboard.writeText(code);
+    await copyText(code);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }, [code]);

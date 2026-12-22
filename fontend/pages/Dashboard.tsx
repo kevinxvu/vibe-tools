@@ -7,12 +7,14 @@ import {
   Fingerprint, Database, Clock, Quote, Lock, AlignJustify,
   BookOpen, AlignLeft, Binary, Link as LinkIcon, ShieldCheck,
   Calculator, Eraser, Code, Hash, ShieldAlert, Type, Mail,
-  MessageSquareMore, FileEdit, Mic, FileCode, Subtitles, Languages, Activity
+  MessageSquareMore, FileEdit, Mic, FileCode, Subtitles, Languages, Activity,
+  Workflow, FileDown, QrCode
 } from 'lucide-react';
 import { Tool, ToolCategory } from '../types';
 import { Button, Input, Card, Badge } from '../components/UI';
 import internalToolsData from '../data/internalTools.json';
 import { useTranslation } from 'react-i18next';
+import { removeAccents } from '../lib/text';
 
 // ─── Icon map ────────────────────────────────────────────────────────────────
 
@@ -22,6 +24,7 @@ const ICON_MAP: Record<string, any> = {
   BookOpen, AlignLeft, Binary, Link: LinkIcon, ShieldCheck,
   Calculator, Eraser, Code, Hash, ShieldAlert, Type, Mail,
   MessageSquareMore, FileEdit, Mic, FileCode, Subtitles, Languages, Activity,
+  Workflow, FileDown, QrCode,
 };
 
 // ─── Category config ─────────────────────────────────────────────────────────
@@ -47,6 +50,8 @@ const getCategoryBadgeColor = (cat: ToolCategory) => {
 
 
 
+const toSearchable = (text: string) => removeAccents(text).toLowerCase();
+
 // ─── Dashboard ────────────────────────────────────────────────────────────────
 
 export const Dashboard: React.FC = () => {
@@ -62,9 +67,13 @@ export const Dashboard: React.FC = () => {
 
   const filteredTools = tools.filter(tool => {
     const isEnabled = tool.isEnable !== false;
-    const matchesSearch =
-      tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      tool.description.toLowerCase().includes(searchQuery.toLowerCase());
+    // Match both the English text and the displayed translation, with or without accents
+    const matchesSearch = [
+      tool.name,
+      tool.description,
+      t(`toolsMeta.${tool.id}.name`, { defaultValue: '' }),
+      t(`toolsMeta.${tool.id}.description`, { defaultValue: '' }),
+    ].some(text => toSearchable(text).includes(toSearchable(searchQuery.trim())));
     const matchesCategory =
       selectedCategory === 'All' || tool.categories.includes(selectedCategory);
     return isEnabled && matchesSearch && matchesCategory;

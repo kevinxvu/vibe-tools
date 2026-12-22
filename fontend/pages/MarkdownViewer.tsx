@@ -11,6 +11,7 @@ import { formatMarkdown } from '../lib/services/llmService';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 export const MarkdownViewer: React.FC = () => {
   const [markdown, setMarkdown] = useState<string>('# Hello World\n\nStart writing or upload a file...');
@@ -137,7 +138,7 @@ export const MarkdownViewer: React.FC = () => {
   };
 
   const copyToClipboard = () => {
-    navigator.clipboard.writeText(markdown);
+    copyText(markdown);
     showToast(t('common.copiedToClipboard'));
   };
 
@@ -157,7 +158,7 @@ export const MarkdownViewer: React.FC = () => {
         
         {/* Left: Editor */}
         <div className={`lg:w-1/2 flex flex-col gap-4 lg:min-h-0 ${activeTab === 'preview' ? 'hidden lg:flex' : 'flex'}`}>
-          <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-800">
             <div className="flex gap-2">
               <input 
                 type="file" 
@@ -197,7 +198,7 @@ export const MarkdownViewer: React.FC = () => {
              <div className="bg-slate-50 dark:bg-slate-800/50 px-4 py-2 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
                <span className="text-xs font-semibold text-slate-500 uppercase">Markdown Source</span>
                <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-400">Filename:</span>
+                  <span className="hidden sm:inline text-xs text-slate-400">Filename:</span>
                   <Input 
                     className="h-6 w-32 text-xs py-0 px-2" 
                     value={fileName} 

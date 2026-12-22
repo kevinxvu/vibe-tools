@@ -9,6 +9,7 @@ import jsQR from 'jsqr';
 import { Button, Card } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -522,7 +523,7 @@ export const QrTool: React.FC = () => {
                   <div className="rounded-2xl overflow-hidden shadow-lg ring-1 ring-slate-200 dark:ring-slate-700">
                     <img src={genQrUrl} alt="QR Code" className="block max-w-[280px] w-full" />
                   </div>
-                  <div className="flex gap-2 mt-4">
+                  <div className="flex flex-wrap justify-center gap-2 mt-4">
                     <Button id="qr-download" onClick={handleDownload} className="gap-2">
                       <Download size={16} /> {t('tools.qrTool.download')}
                     </Button>
@@ -621,7 +622,7 @@ export const QrTool: React.FC = () => {
                 <Button
                   variant="ghost" size="sm"
                   disabled={!readResult}
-                  onClick={() => { navigator.clipboard.writeText(readResult); showToast(t('common.copiedToClipboard')); }}
+                  onClick={() => { copyText(readResult); showToast(t('common.copiedToClipboard')); }}
                   className="h-8 gap-1"
                 >
                   <Copy size={14} /> {t('common.copy')}

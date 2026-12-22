@@ -80,7 +80,7 @@ export const Navbar: React.FC = () => {
             variant="ghost"
             size="sm"
             onClick={toggleTheme}
-            className="rounded-lg w-8 sm:w-9 h-8 p-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex-shrink-0"
+            className="rounded-lg w-8 sm:w-9 h-8 !p-0 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 flex-shrink-0"
             title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
           >
             {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}

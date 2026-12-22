@@ -27,7 +27,9 @@ type Configuration struct {
 	AppID           string   `env:"APP_ID" envDefault:"vibe-tools"`
 
 	// Frontend runtime configuration exposed to the embedded SPA.
-	APIBaseURL     string `env:"API_BASE_URL" envDefault:"http://localhost:8080"`
+	APIBaseURL string `env:"API_BASE_URL" envDefault:"http://localhost:8080"`
+
+	// Markdown Parser API, called by the backend only. Never expose the key to the browser.
 	MarkdownAPIURL string `env:"MARKDOWN_API_URL"`
 	MarkdownAPIKey string `env:"MARKDOWN_API_KEY"`
 

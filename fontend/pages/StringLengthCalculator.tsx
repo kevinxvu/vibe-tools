@@ -11,6 +11,7 @@ import { Card } from '../components/UI';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToast } from '../context/ToastContext';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 interface WordDensity {
   word: string;
@@ -98,20 +99,21 @@ export const StringLengthCalculator: React.FC = () => {
     // Convert to lowercase for case-insensitive counting
     const wordMatches = input.toLowerCase().match(/\p{L}+/gu) || [];
     
-    const freqMap: Record<string, number> = {};
+    const freqMap = new Map<string, number>();
     let maxCount = 0;
 
     wordMatches.forEach(w => {
-      freqMap[w] = (freqMap[w] || 0) + 1;
-      if (freqMap[w] > maxCount) maxCount = freqMap[w];
+      const count = (freqMap.get(w) ?? 0) + 1;
+      freqMap.set(w, count);
+      if (count > maxCount) maxCount = count;
     });
 
-    const densityArr: WordDensity[] = Object.keys(freqMap)
-      .map(word => ({
+    const densityArr: WordDensity[] = [...freqMap]
+      .map(([word, count]) => ({
         word,
-        count: freqMap[word],
-        percent: ((freqMap[word] / wordMatches.length) * 100).toFixed(1) + '%',
-        relativeWidth: (freqMap[word] / maxCount) * 100
+        count,
+        percent: ((count / wordMatches.length) * 100).toFixed(1) + '%',
+        relativeWidth: (count / maxCount) * 100
       }))
       .sort((a, b) => b.count - a.count) // Sort desc
       .slice(0, 50); // Limit to top 50 for performance
@@ -169,7 +171,7 @@ export const StringLengthCalculator: React.FC = () => {
 
   const handleCopy = () => {
     if(!input) return;
-    navigator.clipboard.writeText(input);
+    copyText(input);
     showToast(t('common.copiedToClipboard'));
   };
 

@@ -8,6 +8,7 @@ import { generateEmail } from '../lib/services/llmService';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 const TONES = [
   { id: 'professional', label: 'Professional (Chuyên nghiệp)', emoji: '👔' },
@@ -69,7 +70,7 @@ export const EmailGenerator: React.FC = () => {
 
   const copyToClipboard = (text: string, label: string) => {
     if (!text) return;
-    navigator.clipboard.writeText(text);
+    copyText(text);
     showToast(t('common.copiedToClipboard'));
   };
 
@@ -184,7 +185,7 @@ export const EmailGenerator: React.FC = () => {
                            <Copy size={12} /> Copy
                          </button>
                       </div>
-                      <div className="p-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg font-medium text-slate-800 dark:text-slate-200">
+                      <div className="p-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg font-medium break-words text-slate-800 dark:text-slate-200">
                         {generatedEmail.subject}
                       </div>
                    </div>

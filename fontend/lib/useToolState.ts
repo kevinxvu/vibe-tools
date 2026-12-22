@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { saveToolState, loadToolState, ToolState } from './localStorage';
+import { saveToolState, loadToolState, clearToolState, ToolState } from './localStorage';
 
 /**
  * Custom hook to manage tool state with localStorage persistence
@@ -53,6 +53,9 @@ export const useToolState = (
 
       if (hasContent) {
         saveToolState(toolName, stateDeps);
+      } else {
+        // The user cleared the tool, so the old content must not come back on reload
+        clearToolState(toolName);
       }
     }, 500); // 500ms debounce
 

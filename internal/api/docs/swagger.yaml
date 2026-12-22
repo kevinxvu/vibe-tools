@@ -182,6 +182,7 @@ definitions:
         - fr
         - de
         - es
+        - ru
         type: string
       target_lang:
         enum:
@@ -194,6 +195,7 @@ definitions:
         - fr
         - de
         - es
+        - ru
         type: string
     required:
     - input_text
@@ -217,8 +219,10 @@ definitions:
         - de
         - es
         - ja
+        - th
         - ko
         - zh
+        - ru
         type: string
     required:
     - chat_log
@@ -239,6 +243,10 @@ definitions:
         - zh
         - ja
         - ko
+        - fr
+        - de
+        - es
+        - ru
         type: string
       tone:
         enum:
@@ -303,6 +311,10 @@ definitions:
         - zh
         - ja
         - ko
+        - fr
+        - de
+        - es
+        - ru
         type: string
       text_input:
         type: string
@@ -335,6 +347,10 @@ definitions:
         - zh
         - ja
         - ko
+        - fr
+        - de
+        - es
+        - ru
         type: string
       text:
         type: string
@@ -441,12 +457,12 @@ paths:
         name: file
         required: true
         type: file
-      - description: Input language (auto, vi, en, th, zh, ja, ko, fr, de, es)
+      - description: Input language (auto, vi, en, th, zh, ja, ko, fr, de, es, ru)
         in: formData
         name: input_lang
         required: true
         type: string
-      - description: Output language (vi, en, th, zh, ja, ko, fr, de, es)
+      - description: Output language (vi, en, th, zh, ja, ko, fr, de, es, ru)
         in: formData
         name: output_lang
         required: true
@@ -691,7 +707,7 @@ paths:
         in: formData
         name: image
         type: file
-      - description: Target language (vi, en, th, zh, ja, ko)
+      - description: Target language (vi, en, th, zh, ja, ko, fr, de, es, ru)
         in: formData
         name: target_lang
         type: string

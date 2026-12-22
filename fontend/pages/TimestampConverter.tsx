@@ -5,6 +5,7 @@ import { Clock, RefreshCw, Copy, ArrowRight } from 'lucide-react';
 import { Button, Input, Card } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 export const TimestampConverter: React.FC = () => {
   const [now, setNow] = useState(Date.now());
@@ -97,7 +98,7 @@ export const TimestampConverter: React.FC = () => {
   };
 
   const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
+    copyText(text);
     showToast(t('tools.timestampConverter.copiedToClipboard'));
   };
 

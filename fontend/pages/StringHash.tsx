@@ -7,6 +7,7 @@ import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import CryptoJS from 'crypto-js';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 export const StringHash: React.FC = () => {
   const [input, setInput] = useState('');
@@ -63,7 +64,7 @@ export const StringHash: React.FC = () => {
 
   const copyToClipboard = (text: string, label: string) => {
     if (!text) return;
-    navigator.clipboard.writeText(text);
+    copyText(text);
     showToast(t('common.copiedToClipboard'));
   };
 
@@ -77,7 +78,7 @@ export const StringHash: React.FC = () => {
       </div>
       <button 
         onClick={() => copyToClipboard(value, label)}
-        className="text-slate-400 hover:text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity p-1 self-end sm:self-center"
+        className="text-slate-400 hover:text-indigo-500 sm:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity p-1 self-end sm:self-center"
         title="Copy"
         disabled={!value}
       >

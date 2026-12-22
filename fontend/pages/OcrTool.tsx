@@ -8,6 +8,7 @@ import { Button, Card, Badge } from '../components/UI';
 import { ocrExtract } from '../lib/services/llmService';
 import { useToast } from '../context/ToastContext';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 type OutputFormat = 'text' | 'markdown' | 'html' | 'json';
 
@@ -130,7 +131,7 @@ export const OcrTool: React.FC = () => {
   };
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(result);
+    copyText(result);
     showToast(t('common.copiedToClipboard'));
   };
 
@@ -204,7 +205,7 @@ export const OcrTool: React.FC = () => {
           </div>
 
           <Card className="p-4 flex flex-col sm:flex-row items-center gap-4 justify-between">
-            <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Format:</span>
                <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
                  {(['text', 'markdown', 'json'] as OutputFormat[]).map((f) => (

@@ -50,14 +50,14 @@
                     },
                     {
                         "type": "string",
-                        "description": "Input language (auto, vi, en, th, zh, ja, ko, fr, de, es)",
+                        "description": "Input language (auto, vi, en, th, zh, ja, ko, fr, de, es, ru)",
                         "name": "input_lang",
                         "in": "formData",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Output language (vi, en, th, zh, ja, ko, fr, de, es)",
+                        "description": "Output language (vi, en, th, zh, ja, ko, fr, de, es, ru)",
                         "name": "output_lang",
                         "in": "formData",
                         "required": true
@@ -430,7 +430,7 @@
                     },
                     {
                         "type": "string",
-                        "description": "Target language (vi, en, th, zh, ja, ko)",
+                        "description": "Target language (vi, en, th, zh, ja, ko, fr, de, es, ru)",
                         "name": "target_lang",
                         "in": "formData"
                     },
@@ -1715,6 +1715,7 @@
                 "source_lang": {
                     "type": "string",
                     "enum": [
+                        "enum",
                         "auto",
                         "vi",
                         "en",
@@ -1724,12 +1725,14 @@
                         "ko",
                         "fr",
                         "de",
-                        "es"
+                        "es",
+                        "ru"
                     ]
                 },
                 "target_lang": {
                     "type": "string",
                     "enum": [
+                        "enum",
                         "vi",
                         "en",
                         "th",
@@ -1738,7 +1741,8 @@
                         "ko",
                         "fr",
                         "de",
-                        "es"
+                        "es",
+                        "ru"
                     ]
                 }
             }
@@ -1764,14 +1768,17 @@
                 "target_lang": {
                     "type": "string",
                     "enum": [
+                        "enum",
                         "en",
                         "vi",
                         "fr",
                         "de",
                         "es",
                         "ja",
+                        "th",
                         "ko",
-                        "zh"
+                        "zh",
+                        "ru"
                     ]
                 }
             }
@@ -1795,12 +1802,17 @@
                 "language": {
                     "type": "string",
                     "enum": [
+                        "enum",
                         "vi",
                         "en",
                         "th",
                         "zh",
                         "ja",
-                        "ko"
+                        "ko",
+                        "fr",
+                        "de",
+                        "es",
+                        "ru"
                     ]
                 },
                 "tone": {
@@ -1883,12 +1895,17 @@
                 "target_lang": {
                     "type": "string",
                     "enum": [
+                        "enum",
                         "vi",
                         "en",
                         "th",
                         "zh",
                         "ja",
-                        "ko"
+                        "ko",
+                        "fr",
+                        "de",
+                        "es",
+                        "ru"
                     ]
                 },
                 "text_input": {
@@ -1928,12 +1945,17 @@
                 "target_lang": {
                     "type": "string",
                     "enum": [
+                        "enum",
                         "vi",
                         "en",
                         "th",
                         "zh",
                         "ja",
-                        "ko"
+                        "ko",
+                        "fr",
+                        "de",
+                        "es",
+                        "ru"
                     ]
                 },
                 "text": {

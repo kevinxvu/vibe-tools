@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Fingerprint, RefreshCw, Copy, Search, Check } from 'lucide-react';
 import { Button, Input, Card, Badge } from '../components/UI';
 import { useToast } from '../context/ToastContext';
+import { copyText } from '../lib/clipboard';
 
 export const UuidGenerator: React.FC = () => {
   const [uuids, setUuids] = useState<string[]>([]);
@@ -47,7 +48,8 @@ export const UuidGenerator: React.FC = () => {
 
   const handleGenerate = () => {
     const newUuids = [];
-    for (let i = 0; i < count; i++) {
+    const total = Math.min(100, Math.max(1, count || 1));
+    for (let i = 0; i < total; i++) {
       newUuids.push(version === 'v4' ? generateUuidV4() : generateUuidV7());
     }
     setUuids(newUuids);
@@ -80,7 +82,7 @@ export const UuidGenerator: React.FC = () => {
   };
 
   const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
+    copyText(text);
     showToast(t('tools.uuidGenerator.uuidCopied'));
   };
 
@@ -116,7 +118,7 @@ export const UuidGenerator: React.FC = () => {
                 type="number" 
                 min="1" 
                 max="100" 
-                value={count} 
+                value={Number.isNaN(count) ? '' : count} 
                 onChange={(e) => setCount(parseInt(e.target.value))} 
               />
             </div>

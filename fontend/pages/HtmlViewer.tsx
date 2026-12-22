@@ -9,6 +9,8 @@ import { Button, Card, Badge, Input } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
+import { transformHtml } from '../lib/markup';
 
 // --- Tree View Component ---
 const DomNode: React.FC<{ node: Node; depth?: number }> = ({ node, depth = 0 }) => {
@@ -173,99 +175,103 @@ export const HtmlViewer: React.FC = () => {
   }, [htmlInput, activeTab]);
 
   // --- Formatting Logic ---
+  const beautify = (html: string): string => {
+    const tab = '  ';
+    let output = '';
+    
+    // 1. Flatten but preserve single spaces
+    const source = html.replace(/\s+/g, ' ').trim();
+    
+    // 2. Tokenize by splitting tags
+    const tokens = source.split(/(<[^>]+>)/g).filter(s => s.trim() !== '');
+    
+    let indentLevel = 0;
+    
+    const voidTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr', '!doctype']);
+    
+    // Tags that we generally want on new lines, but might inline if short
+    const blockTags = new Set([
+      'html', 'head', 'body', 'div', 'ul', 'ol', 'table', 'tr', 'td', 'th', 
+      'section', 'article', 'header', 'footer', 'nav', 'main', 'aside', 
+      'style', 'script', 'meta', 'link', 'title', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote'
+    ]);
+
+    const getTagName = (token: string) => {
+      const match = token.match(/^<\/?([^\s>]+)/);
+      return match ? match[1].toLowerCase() : null;
+    };
+
+    let i = 0;
+    while (i < tokens.length) {
+      const token = tokens[i].trim();
+      const tagName = getTagName(token);
+      
+      const isComment = token.startsWith('<!--');
+      const isClosing = token.startsWith('</');
+      const isSelfClosing = token.endsWith('/>') || (tagName && voidTags.has(tagName));
+      const isOpening = token.startsWith('<') && !isClosing && !isSelfClosing && !isComment;
+      
+      if (isOpening && tagName) {
+         output += '\n' + tab.repeat(indentLevel) + token;
+         
+         // Heuristic: Check if this block should be inlined (e.g. <p>Text</p>)
+         if (blockTags.has(tagName) && tagName !== 'html' && tagName !== 'body' && tagName !== 'head') {
+            let j = i + 1;
+            let contentStr = '';
+            let hasBlockChildren = false;
+            let closingFound = false;
+            
+            // Look ahead to see if we can inline the content
+            while (j < tokens.length) {
+               const rawNextToken = tokens[j]; // Use raw next token from split array to preserve spaces if needed
+               const nextTokenTrimmed = rawNextToken.trim();
+               const nextTagName = getTagName(nextTokenTrimmed);
+               
+               if (nextTokenTrimmed.startsWith('</' + tagName + '>')) {
+                  closingFound = true;
+                  break;
+               }
+               
+               // If we encounter another block tag opening, we can't inline
+               if (nextTagName && blockTags.has(nextTagName)) {
+                  hasBlockChildren = true;
+                  break;
+               }
+               
+               contentStr += rawNextToken;
+               j++;
+            }
+            
+            // If simple content and short enough, print inline
+            // We use a generous limit (e.g. 120 chars) for inline content
+            if (closingFound && !hasBlockChildren && contentStr.length < 120) {
+               output += contentStr + tokens[j].trim();
+               i = j; // Advance main loop to closing tag
+            } else {
+               indentLevel++;
+            }
+         } else {
+           indentLevel++;
+         }
+         
+      } else if (isClosing) {
+         indentLevel = Math.max(0, indentLevel - 1);
+         output += '\n' + tab.repeat(indentLevel) + token;
+      } else if (isSelfClosing || isComment) {
+         output += '\n' + tab.repeat(indentLevel) + token;
+      } else {
+         // Text content
+         output += '\n' + tab.repeat(indentLevel) + token;
+      }
+      i++;
+    }
+    
+    return output.trim();
+  };
+
   const handleBeautify = () => {
     try {
-      const tab = '  ';
-      let output = '';
-      
-      // 1. Flatten but preserve single spaces
-      const source = htmlInput.replace(/\s+/g, ' ').trim();
-      
-      // 2. Tokenize by splitting tags
-      const tokens = source.split(/(<[^>]+>)/g).filter(s => s.trim() !== '');
-      
-      let indentLevel = 0;
-      
-      const voidTags = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr', '!doctype']);
-      
-      // Tags that we generally want on new lines, but might inline if short
-      const blockTags = new Set([
-        'html', 'head', 'body', 'div', 'ul', 'ol', 'table', 'tr', 'td', 'th', 
-        'section', 'article', 'header', 'footer', 'nav', 'main', 'aside', 
-        'style', 'script', 'meta', 'link', 'title', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote'
-      ]);
-
-      const getTagName = (token: string) => {
-        const match = token.match(/^<\/?([^\s>]+)/);
-        return match ? match[1].toLowerCase() : null;
-      };
-
-      let i = 0;
-      while (i < tokens.length) {
-        const token = tokens[i].trim();
-        const tagName = getTagName(token);
-        
-        const isComment = token.startsWith('<!--');
-        const isClosing = token.startsWith('</');
-        const isSelfClosing = token.endsWith('/>') || (tagName && voidTags.has(tagName));
-        const isOpening = token.startsWith('<') && !isClosing && !isSelfClosing && !isComment;
-        
-        if (isOpening && tagName) {
-           output += '\n' + tab.repeat(indentLevel) + token;
-           
-           // Heuristic: Check if this block should be inlined (e.g. <p>Text</p>)
-           if (blockTags.has(tagName) && tagName !== 'html' && tagName !== 'body' && tagName !== 'head') {
-              let j = i + 1;
-              let contentStr = '';
-              let hasBlockChildren = false;
-              let closingFound = false;
-              
-              // Look ahead to see if we can inline the content
-              while (j < tokens.length) {
-                 const rawNextToken = tokens[j]; // Use raw next token from split array to preserve spaces if needed
-                 const nextTokenTrimmed = rawNextToken.trim();
-                 const nextTagName = getTagName(nextTokenTrimmed);
-                 
-                 if (nextTokenTrimmed.startsWith('</' + tagName + '>')) {
-                    closingFound = true;
-                    break;
-                 }
-                 
-                 // If we encounter another block tag opening, we can't inline
-                 if (nextTagName && blockTags.has(nextTagName)) {
-                    hasBlockChildren = true;
-                    break;
-                 }
-                 
-                 contentStr += rawNextToken;
-                 j++;
-              }
-              
-              // If simple content and short enough, print inline
-              // We use a generous limit (e.g. 120 chars) for inline content
-              if (closingFound && !hasBlockChildren && contentStr.length < 120) {
-                 output += contentStr + tokens[j].trim();
-                 i = j; // Advance main loop to closing tag
-              } else {
-                 indentLevel++;
-              }
-           } else {
-             indentLevel++;
-           }
-           
-        } else if (isClosing) {
-           indentLevel = Math.max(0, indentLevel - 1);
-           output += '\n' + tab.repeat(indentLevel) + token;
-        } else if (isSelfClosing || isComment) {
-           output += '\n' + tab.repeat(indentLevel) + token;
-        } else {
-           // Text content
-           output += '\n' + tab.repeat(indentLevel) + token;
-        }
-        i++;
-      }
-      
-      setHtmlInput(output.trim());
+      setHtmlInput(transformHtml(htmlInput, beautify));
       showToast(t('tools.htmlViewer.beautified'));
     } catch (e) {
       console.error(e);
@@ -278,7 +284,9 @@ export const HtmlViewer: React.FC = () => {
     const spaceBetweenTagsRegex = new RegExp('>\\s+<', 'g');
     
     // Simple minify: replace multiple spaces with single space, remove spaces between tags
-    const minified = htmlInput.replace(whitespaceRegex, ' ').replace(spaceBetweenTagsRegex, '><').trim();
+    const minified = transformHtml(htmlInput, html =>
+      html.replace(whitespaceRegex, ' ').replace(spaceBetweenTagsRegex, '><').trim()
+    );
     setHtmlInput(minified);
     showToast(t('tools.htmlViewer.minified'));
   };
@@ -311,7 +319,7 @@ export const HtmlViewer: React.FC = () => {
   };
 
   const copyToClipboard = () => {
-    navigator.clipboard.writeText(htmlInput);
+    copyText(htmlInput);
     showToast(t('common.copiedToClipboard'));
   };
 
@@ -331,7 +339,7 @@ export const HtmlViewer: React.FC = () => {
         
         {/* Left: Editor */}
         <div className="lg:w-1/2 flex flex-col gap-4 lg:min-h-0">
-          <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-800">
             <div className="flex gap-2">
               <input type="file" ref={fileInputRef} className="hidden" accept=".html,.htm" onChange={handleFileUpload} />
               <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()} title="Upload">

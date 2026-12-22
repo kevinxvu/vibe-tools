@@ -6,6 +6,8 @@ import { Button, Card, Input, Badge } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
+import { removeAccents as stripAccents } from '../lib/text';
 
 type OutputMode = 'join' | 'multiline';
 type Separator = 'space' | 'comma' | 'commaSpace' | 'semi' | 'none' | 'custom';
@@ -111,7 +113,7 @@ export const MultilineConverter: React.FC = () => {
       let l = line;
       
       if (removeAccents) {
-        l = l.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        l = stripAccents(l);
       }
       
       if (removePunctuation) {
@@ -157,7 +159,7 @@ export const MultilineConverter: React.FC = () => {
 
   const copyToClipboard = () => {
     if (!output) return;
-    navigator.clipboard.writeText(output);
+    copyText(output);
     showToast(t('common.copiedToClipboard'));
   };
 

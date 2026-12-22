@@ -63,7 +63,7 @@ export const smartChatReply = async (params: SmartChatReplyRequest): Promise<str
   const formData = new FormData();
 
   if (params.conversation) {
-    formData.append('request', JSON.stringify({ conversation: params.conversation }));
+    formData.append('text_input', params.conversation);
   }
   if (params.image) {
     formData.append('image', params.image);

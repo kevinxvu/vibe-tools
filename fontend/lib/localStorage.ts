@@ -82,3 +82,34 @@ export const clearAllToolStates = (): void => {
     console.error('Failed to clear all tool states:', error);
   }
 };
+
+/** Input fields that earlier versions persisted in plain text. */
+const SECRET_INPUTS: Record<string, string[]> = {
+  'bcrypt-tool': ['inputPassword', 'checkPassword'],
+  'jwt-tool': ['decodeSecret', 'encodeSecret'],
+};
+
+/**
+ * Removes secrets saved by earlier versions of the app
+ */
+export const purgeSavedSecrets = (): void => {
+  Object.entries(SECRET_INPUTS).forEach(([toolName, fields]) => {
+    const state = loadToolState(toolName);
+    if (!state?.inputs || !fields.some(field => field in state.inputs)) return;
+    fields.forEach(field => delete state.inputs[field]);
+    saveToolState(toolName, state);
+  });
+
+  const http = loadToolState('http-client');
+  if (http?.inputs?.request?.headers) {
+    http.inputs.request.headers = redactHeaders(http.inputs.request.headers);
+    http.outputs = {};
+    saveToolState('http-client', http);
+  }
+};
+
+const SENSITIVE_HEADER = /authorization|cookie|token|secret|password|api-?key/i;
+
+/** Blanks the values of credential headers so only their names are persisted. */
+export const redactHeaders = (headers: { key: string; value: string }[]) =>
+  headers.map(h => (SENSITIVE_HEADER.test(h.key) ? { ...h, value: '' } : h));

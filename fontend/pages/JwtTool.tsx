@@ -6,6 +6,9 @@ import { Button, Card, Badge, Input } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
+import { formatJson } from '../lib/json';
+import CryptoJS from 'crypto-js';
 
 type Mode = 'decoder' | 'encoder';
 
@@ -84,21 +87,14 @@ const collectTimestampFields = (value: unknown, path = ''): TimestampField[] => 
 
 const formatClientDateTime = (date: Date) => date.toString();
 
-// Signature helpers using Web Crypto API
-async function signHmacSha256(key: string, data: string): Promise<string> {
-  const encoder = new TextEncoder();
-  const keyData = encoder.encode(key);
-  const cryptoKey = await window.crypto.subtle.importKey(
-    "raw", keyData, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
-  );
-  const signature = await window.crypto.subtle.sign(
-    "HMAC", cryptoKey, encoder.encode(data)
-  );
-  return btoa(String.fromCharCode(...new Uint8Array(signature)))
+// crypto-js rather than Web Crypto, which is unavailable on plain-HTTP deployments
+const signHmacSha256 = (key: string, data: string): string => {
+  if (!key) throw new Error('Secret is required');
+  return CryptoJS.enc.Base64.stringify(CryptoJS.HmacSHA256(data, key))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/, '');
-}
+};
 
 export const JwtTool: React.FC = () => {
   const [mode, setMode] = useState<Mode>('decoder');
@@ -124,8 +120,8 @@ export const JwtTool: React.FC = () => {
 
   // Load saved state on mount
   const { loadState } = useToolState('jwt-tool', {
-    inputs: { mode, encodedToken, decodeSecret, headerInput, payloadInput, encodeSecret },
-    outputs: { decodedHeader, decodedPayload, generatedToken },
+    inputs: { mode, encodedToken, headerInput, payloadInput }, // secrets are never persisted
+    outputs: {},
   });
 
   useEffect(() => {
@@ -133,18 +129,15 @@ export const JwtTool: React.FC = () => {
     if (saved) {
       setMode(saved.inputs.mode || 'decoder');
       setEncodedToken(saved.inputs.encodedToken || '');
-      setDecodeSecret(saved.inputs.decodeSecret || '');
       setHeaderInput(saved.inputs.headerInput || '{\n  "alg": "HS256",\n  "typ": "JWT"\n}');
       setPayloadInput(saved.inputs.payloadInput || '{\n  "sub": "1234567890",\n  "name": "John Doe",\n  "iat": 1516239022\n}');
-      setEncodeSecret(saved.inputs.encodeSecret || 'secret');
-      setGeneratedToken(saved.outputs.generatedToken || '');
     }
   }, []);
 
   // Auto-save state
   useToolState('jwt-tool', {
-    inputs: { mode, encodedToken, decodeSecret, headerInput, payloadInput, encodeSecret },
-    outputs: { decodedHeader, decodedPayload, generatedToken },
+    inputs: { mode, encodedToken, headerInput, payloadInput }, // secrets are never persisted
+    outputs: {},
   });
 
   // --- Decoder Logic ---
@@ -159,15 +152,15 @@ export const JwtTool: React.FC = () => {
     }
 
     try {
-      const parts = encodedToken.split('.');
+      const parts = encodedToken.trim().split('.');
       if (parts.length !== 3) throw new Error("Invalid JWT Format");
 
-      const header = JSON.parse(base64UrlDecode(parts[0]));
-      const payload = JSON.parse(base64UrlDecode(parts[1]));
+      const header = base64UrlDecode(parts[0]);
+      const payload = base64UrlDecode(parts[1]);
 
-      setDecodedHeader(JSON.stringify(header, null, 2));
-      setDecodedPayload(JSON.stringify(payload, null, 2));
-      setDecodedPayloadData(payload);
+      setDecodedHeader(formatJson(header, '  '));
+      setDecodedPayload(formatJson(payload, '  '));
+      setDecodedPayloadData(JSON.parse(payload));
       setIsFormatValid(true);
 
       verifySignature(parts[0], parts[1], parts[2], decodeSecret);
@@ -181,13 +174,13 @@ export const JwtTool: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [encodedToken, decodeSecret]);
 
-  const verifySignature = async (head: string, pay: string, sig: string, secret: string) => {
+  const verifySignature = (head: string, pay: string, sig: string, secret: string) => {
     if (!secret) {
       setDecodeStatus('unknown');
       return;
     }
     try {
-      const computedSig = await signHmacSha256(secret, `${head}.${pay}`);
+      const computedSig = signHmacSha256(secret, `${head}.${pay}`);
       setDecodeStatus(computedSig === sig ? 'valid' : 'invalid');
     } catch (e) {
       setDecodeStatus('invalid');
@@ -200,17 +193,13 @@ export const JwtTool: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [headerInput, payloadInput, encodeSecret]);
 
-  const generateJwt = async () => {
+  const generateJwt = () => {
     try {
-      // Validate JSON
-      JSON.parse(headerInput);
-      JSON.parse(payloadInput);
-
-      // Encode
-      const encHeader = base64UrlEncode(headerInput.replace(/\s/g, '')); // Minify before encode
-      const encPayload = base64UrlEncode(payloadInput.replace(/\s/g, ''));
+      // Minify before encoding; throws if the JSON is invalid
+      const encHeader = base64UrlEncode(formatJson(headerInput));
+      const encPayload = base64UrlEncode(formatJson(payloadInput));
       
-      const signature = await signHmacSha256(encodeSecret, `${encHeader}.${encPayload}`);
+      const signature = signHmacSha256(encodeSecret, `${encHeader}.${encPayload}`);
       
       setGeneratedToken(`${encHeader}.${encPayload}.${signature}`);
     } catch (e) {
@@ -221,7 +210,7 @@ export const JwtTool: React.FC = () => {
 
   const copyToClipboard = (text: string) => {
     if (!text) return;
-    navigator.clipboard.writeText(text);
+    copyText(text);
     showToast(t('common.copiedToClipboard'));
   };
 
