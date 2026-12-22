@@ -339,5 +339,16 @@
     "isInternal": true,
     "isEnable": true,
     "order": 31
+  },
+  {
+    "id": "csv-viewer",
+    "name": "CSV Viewer",
+    "description": "View CSV and TSV files as a searchable, sortable table.",
+    "categories": ["Backend", "Utility"],
+    "url": "/tools/csv-viewer",
+    "iconName": "Table2",
+    "isInternal": true,
+    "isEnable": true,
+    "order": 32
   }
 ]

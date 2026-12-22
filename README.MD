@@ -26,7 +26,7 @@ VibeTools replaces the 31 browser tabs you open every day — JSON formatter, JW
 
 ## Features
 
-- **31 tools** across AI and developer categories
+- **32 tools** across AI and developer categories
 - **AI tools** powered by OpenAI, Google Gemini, or Vertex AI
 - **Dev tools** run entirely in the browser — no data leaves your machine
 - **Single binary** — Go backend with the React SPA embedded inside
@@ -90,6 +90,7 @@ All dev tools run locally in the browser. No data is sent to any server.
 | **JWT Tool** | Decode a JWT to inspect its claims, or encode a new one with a custom secret. |
 | **Markdown Viewer** | Live editor and preview with synchronized scrolling. |
 | **HTML Viewer** | Edit and preview HTML with live rendering, tree view, and beautify. |
+| **CSV Viewer** | View CSV/TSV data as a searchable, sortable table. |
 | **XML Formatter** | Format, minify, and explore XML as an interactive tree. |
 | **String Hash** | Compute MD5, SHA-1, SHA-256, SHA-512, and Keccak hashes. |
 | **Bcrypt Tool** | Hash a password with bcrypt, or verify a password against a hash. |

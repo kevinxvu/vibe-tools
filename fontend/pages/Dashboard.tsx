@@ -8,7 +8,7 @@ import {
   BookOpen, AlignLeft, Binary, Link as LinkIcon, ShieldCheck,
   Calculator, Eraser, Code, Hash, ShieldAlert, Type, Mail,
   MessageSquareMore, FileEdit, Mic, FileCode, Subtitles, Languages, Activity,
-  Workflow, FileDown, QrCode
+  Workflow, FileDown, QrCode, Table2
 } from 'lucide-react';
 import { Tool, ToolCategory } from '../types';
 import { Button, Input, Card, Badge } from '../components/UI';
@@ -24,7 +24,7 @@ const ICON_MAP: Record<string, any> = {
   BookOpen, AlignLeft, Binary, Link: LinkIcon, ShieldCheck,
   Calculator, Eraser, Code, Hash, ShieldAlert, Type, Mail,
   MessageSquareMore, FileEdit, Mic, FileCode, Subtitles, Languages, Activity,
-  Workflow, FileDown, QrCode,
+  Workflow, FileDown, QrCode, Table2,
 };
 
 // ─── Category config ─────────────────────────────────────────────────────────
