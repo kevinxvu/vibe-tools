@@ -30,7 +30,11 @@ const DIAGRAM_TYPES: Array<{ value: MermaidDiagramType; label: string }> = [
 ];
 
 const MermaidPreview: React.FC<{ source: string; className?: string }> = React.memo(({ source, className = '' }) => {
-  const previewMarkdown = useMemo(() => `\`\`\`mermaid\n${source.trim() || 'flowchart TD\\n    A[Empty]'}\n\`\`\``, [source]);
+  const previewMarkdown = useMemo(() => {
+    // Accept source pasted with its Markdown fence
+    const code = source.trim().replace(/^```\w*[ \t]*\n/, '').replace(/\n```$/, '');
+    return `\`\`\`mermaid\n${code || 'flowchart TD\n    A[Empty]'}\n\`\`\``;
+  }, [source]);
 
   return <MarkdownRenderer className={className}>{previewMarkdown}</MarkdownRenderer>;
 });

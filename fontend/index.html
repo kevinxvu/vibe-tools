@@ -107,6 +107,9 @@
       .markdown-body h1 { font-size: 2em; font-weight: bold; margin-bottom: 0.5em; margin-top: 0; }
       .markdown-body h2 { font-size: 1.5em; font-weight: bold; margin-bottom: 0.5em; margin-top: 1em; }
       .markdown-body h3 { font-size: 1.25em; font-weight: bold; margin-bottom: 0.5em; margin-top: 1em; }
+      .markdown-body h4 { font-size: 1.1em; font-weight: bold; margin-bottom: 0.5em; margin-top: 1em; }
+      .markdown-body h5, .markdown-body h6 { font-weight: bold; margin-bottom: 0.5em; margin-top: 1em; }
+      .markdown-body h6 { color: #64748b; }
       .markdown-body p { margin-bottom: 1em; line-height: 1.6; }
       .markdown-body ul { list-style-type: disc; padding-left: 1.5em; margin-bottom: 1em; }
       .markdown-body ol { list-style-type: decimal; padding-left: 1.5em; margin-bottom: 1em; }
@@ -114,6 +117,23 @@
       .dark .markdown-body pre { background: #1e293b; }
       .markdown-body blockquote { border-left: 4px solid #cbd5e1; padding-left: 1em; margin-bottom: 1em; font-style: italic; }
       .dark .markdown-body blockquote { border-left-color: #475569; }
+      .markdown-body ul.contains-task-list { list-style: none; padding-left: 0.25em; }
+      .markdown-body hr { margin: 1.5em 0; border-color: #cbd5e1; }
+      .dark .markdown-body hr { border-color: #475569; }
+      .markdown-body details { margin-bottom: 1em; }
+      .markdown-body summary { cursor: pointer; font-weight: 600; }
+      .markdown-body kbd { padding: 0.1em 0.4em; font-size: 0.85em; font-family: monospace; border: 1px solid #cbd5e1; border-bottom-width: 2px; border-radius: 4px; }
+      .dark .markdown-body kbd { border-color: #475569; }
+      .markdown-body img { display: inline-block; }
+      /* Mermaid sizes its labels with the page defaults, so document styles must not leak into them */
+      .mermaid-svg { font-style: normal; text-align: start; line-height: 1.5; overflow-wrap: normal; }
+      .mermaid-svg svg { display: block; margin: 0 auto; }
+      .mermaid-svg p { margin: 0; line-height: inherit; }
+      .markdown-body a img { cursor: pointer !important; }
+      /* Blocks inside table cells: no outer margins, and wide code scrolls instead of stretching the cell */
+      .markdown-body :is(td, th) > :first-child { margin-top: 0; }
+      .markdown-body :is(td, th) > :last-child { margin-bottom: 0; }
+      .markdown-body :is(td, th) .md-block { contain: inline-size; }
     </style>
     <script src="/runtime-config.js"></script>
 </head>
