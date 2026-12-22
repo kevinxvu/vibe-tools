@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Lock, RefreshCw, Copy, Settings, Plus, Minus } from 'lucide-react';
 import { Button, Card, Badge } from '../components/UI';
 import { useToast } from '../context/ToastContext';
+import { copyText } from '../lib/clipboard';
 
 export const PasswordGenerator: React.FC = () => {
   const [password, setPassword] = useState('');
@@ -90,7 +91,7 @@ export const PasswordGenerator: React.FC = () => {
 
   const copyToClipboard = (text: string) => {
     if (!text) return;
-    navigator.clipboard.writeText(text);
+    copyText(text);
     showToast(t('common.copiedToClipboard'));
   };
 

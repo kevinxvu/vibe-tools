@@ -9,6 +9,8 @@ import { Button, Card, Badge, Input } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
+import { formatXml } from '../lib/markup';
 
 // --- Tree View Component ---
 const XmlNode: React.FC<{ node: Node; depth?: number }> = ({ node, depth = 0 }) => {
@@ -204,94 +206,17 @@ export const XmlFormatter: React.FC = () => {
   }, [input]);
 
   // --- Formatting ---
-  const handleBeautify = () => {
+  const applyFormat = (indent: string, message: string) => {
     try {
-      const shift = '  ';
-      // 1. Flatten string: remove all newlines and whitespace between tags
-      // Using new RegExp to avoid parsing issues with regex literals in .tsx
-      const newlineRegex = new RegExp('\\r?\\n', 'g');
-      const spaceBetweenTagsRegex = new RegExp('>\\s+<', 'g');
-      
-      const str = input.replace(newlineRegex, '').replace(spaceBetweenTagsRegex, '><').trim();
-      
-      // 2. Split into tokens using regex capturing group (<...>)
-      // This splits by tags but KEEPS the tags in the array because of the () group
-      const tagSplitRegex = new RegExp('(<[^>]+>)', 'g');
-      const tokens = str.split(tagSplitRegex).filter(s => s.trim() !== '');
-      
-      let formatted = '';
-      let indentLevel = 0;
-      
-      for (let i = 0; i < tokens.length; i++) {
-        let token = tokens[i];
-        
-        // Detect Token Type
-        const isClosing = token.startsWith('</');
-        const isSelfClosing = token.startsWith('<') && token.endsWith('/>');
-        const isProcessing = token.startsWith('<?');
-        const isComment = token.startsWith('<!--');
-        const isCdata = token.startsWith('<![CDATA[');
-        const isDocType = token.startsWith('<!DOCTYPE');
-        
-        // Standard Opening Tag
-        const isOpening = token.startsWith('<') && !isClosing && !isSelfClosing && !isProcessing && !isComment && !isCdata && !isDocType;
-        
-        const isText = !token.startsWith('<');
-        
-        // Adjust indent for closing tags
-        if (isClosing) {
-          indentLevel = Math.max(0, indentLevel - 1);
-        }
-        
-        const indent = new Array(indentLevel + 1).join(shift);
-        
-        if (isText) {
-           formatted += indent + token.trim() + '\n';
-        } else {
-           // Optimization: Inline short text content (e.g., <title>Text</title>)
-           if (isOpening) {
-              const nextToken = tokens[i+1];
-              const nextNextToken = tokens[i+2];
-              
-              const isNextText = nextToken && !nextToken.startsWith('<');
-              const isNextNextClosing = nextNextToken && nextNextToken.startsWith('</');
-              
-              // If pattern is <tag>text</tag> and text is short (< 60 chars)
-              if (isNextText && isNextNextClosing && nextToken.length < 60) {
-                 formatted += indent + token + nextToken.trim() + nextNextToken + '\n';
-                 i += 2; // Skip next two tokens
-                 continue; 
-              }
-           }
-           
-           formatted += indent + token + '\n';
-           
-           if (isOpening) {
-             indentLevel++;
-           }
-        }
-      }
-      
-      setInput(formatted.trim());
-      showToast(t('tools.xmlFormatter.beautified'));
+      setInput(formatXml(input, indent));
+      showToast(message);
     } catch (e) {
-      console.error(e);
       showToast(t('tools.xmlFormatter.formattingFailed'), 'error');
     }
   };
 
-  const handleMinify = () => {
-    // Using RegExp constructor for safety
-    const newlineRegex = new RegExp('\\r?\\n', 'g');
-    const spaceBetweenTagsRegex = new RegExp('>\\s+<', 'g');
-
-    const minified = input
-      .replace(newlineRegex, '') // Remove all newlines
-      .replace(spaceBetweenTagsRegex, '><') // Remove spaces between tags
-      .trim();
-    setInput(minified);
-    showToast(t('tools.xmlFormatter.minified'));
-  };
+  const handleBeautify = () => applyFormat('  ', t('tools.xmlFormatter.beautified'));
+  const handleMinify = () => applyFormat('', t('tools.xmlFormatter.minified'));
 
   // --- File I/O ---
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -321,7 +246,7 @@ export const XmlFormatter: React.FC = () => {
   };
 
   const copyToClipboard = () => {
-    navigator.clipboard.writeText(input);
+    copyText(input);
     showToast(t('tools.xmlFormatter.copied'));
   };
 
@@ -341,7 +266,7 @@ export const XmlFormatter: React.FC = () => {
         
         {/* Left: Editor */}
         <div className="lg:w-1/2 flex flex-col gap-4 lg:min-h-0">
-          <div className="flex items-center justify-between bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-white dark:bg-slate-900 p-2 rounded-xl border border-slate-200 dark:border-slate-800">
             <div className="flex gap-2">
               <input type="file" ref={fileInputRef} className="hidden" accept=".xml" onChange={handleFileUpload} />
               <Button variant="ghost" size="sm" onClick={() => fileInputRef.current?.click()} title="Upload">

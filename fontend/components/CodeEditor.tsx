@@ -1,9 +1,13 @@
 
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React, { useRef, useState, useEffect, useLayoutEffect, useCallback } from 'react';
 import { 
   Search, X, ArrowDown, Replace, Copy, 
   CaseSensitive, Regex as RegexIcon, ReplaceAll 
 } from 'lucide-react';
+
+// Measuring wrapped lines lays out the whole text again, so skip it for huge inputs
+const MAX_MEASURED_LINES = 2000;
+const MAX_MEASURED_CHARS = 200_000;
 
 interface CodeEditorProps {
   value: string;
@@ -45,6 +49,27 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
   const safeValue = typeof value === 'string' ? value : String(value || '');
   const lineCount = safeValue.split('\n').length;
   const lineNumbers = Array.from({ length: lineCount }, (_, i) => i + 1);
+
+  // Heights of the lines as wrapped by the textarea, so numbers stay next to their line
+  const mirrorRef = useRef<HTMLDivElement>(null);
+  const [textWidth, setTextWidth] = useState(0);
+  const [lineHeights, setLineHeights] = useState<number[]>([]);
+  const canMeasure = lineCount <= MAX_MEASURED_LINES && safeValue.length <= MAX_MEASURED_CHARS;
+
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    const observer = new ResizeObserver(() => setTextWidth(textarea.clientWidth));
+    observer.observe(textarea);
+    return () => observer.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    // clientWidth also shrinks when a scrollbar appears, which ResizeObserver does not report
+    if (textareaRef.current) setTextWidth(textareaRef.current.clientWidth);
+    const mirror = mirrorRef.current;
+    setLineHeights(mirror ? Array.from(mirror.children, line => (line as HTMLElement).offsetHeight) : []);
+  }, [safeValue, textWidth, canMeasure]);
 
   const handleScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
     // Sync line numbers
@@ -144,7 +169,8 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
     const regex = getRegex();
     if (!regex) return;
 
-    const newValue = safeValue.replace(regex, replaceTerm);
+    // Only regex mode supports $1-style references; otherwise "$" is literal
+    const newValue = useRegex ? safeValue.replace(regex, replaceTerm) : safeValue.replace(regex, () => replaceTerm);
     if (newValue !== safeValue) {
       onChange(newValue);
     }
@@ -217,11 +243,11 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
       
       {/* Search Widget Overlay */}
       {isSearchOpen && (
-        <div className="absolute top-2 right-4 z-20 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl rounded-lg p-2 flex flex-col gap-2 w-80 animate-in fade-in slide-in-from-top-2">
+        <div className="absolute top-2 left-2 right-3 sm:left-auto sm:right-4 z-20 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl rounded-lg p-2 flex flex-col gap-2 sm:w-80 animate-in fade-in slide-in-from-top-2">
           
           {/* Find Row */}
           <div className="flex items-center gap-1">
-            <div className="relative flex-1">
+            <div className="relative flex-1 min-w-0">
               <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
               <input 
                 ref={findInputRef}
@@ -259,7 +285,7 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
           {/* Replace Row */}
           {!readOnly && !disabled && (
             <div className="flex items-center gap-1">
-               <div className="relative flex-1">
+               <div className="relative flex-1 min-w-0">
                 <Replace size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input 
                   className="w-full h-8 pl-7 pr-2 rounded border bg-slate-50 dark:bg-slate-900 border-slate-300 dark:border-slate-600 text-xs focus:ring-1 focus:ring-indigo-500 outline-none"
@@ -301,10 +327,24 @@ export const CodeEditor: React.FC<CodeEditorProps> = ({
         style={{ minWidth: lineCount >= 1000 ? '3rem' : lineCount >= 100 ? '2.5rem' : '2rem' }}
       >
         {lineNumbers.map(n => (
-          <div key={n} className="leading-6 text-xs">{n}</div>
+          <div key={n} className="leading-6 text-xs" style={{ height: lineHeights[n - 1] }}>{n}</div>
         ))}
       </div>
       
+      {/* Hidden copy of the text with the same wrapping as the textarea */}
+      {canMeasure && textWidth > 0 && (
+        <div
+          ref={mirrorRef}
+          aria-hidden
+          className="absolute top-0 left-0 h-0 overflow-hidden invisible pointer-events-none px-3 whitespace-pre-wrap break-words leading-6"
+          style={{ width: textWidth }}
+        >
+          {safeValue.split('\n').map((line, i) => (
+            <div key={i}>{line || ' '}</div>
+          ))}
+        </div>
+      )}
+
       {/* Editor Area */}
       <textarea
         ref={textareaRef}

@@ -186,8 +186,8 @@ The embedded React SPA does not use `fontend/.env.*` files. Frontend deployment 
 | --- | --- | --- |
 | `API_BASE_URL` | empty | Optional frontend API base URL. Leave empty when the SPA and API share the same origin. |
 | `APP_ID` | `vibe-tools` | Sent by the frontend as `X-App-Id` for protected API routes. |
-| `MARKDOWN_API_URL` | empty | Optional external Markdown Parser API base URL. |
-| `MARKDOWN_API_KEY` | empty | Optional external Markdown Parser API key. This is public if exposed to the browser. |
+| `MARKDOWN_API_URL` | empty | Optional external Markdown Parser API base URL. Used by the backend proxy only. |
+| `MARKDOWN_API_KEY` | empty | Optional external Markdown Parser API key. Sent by the backend proxy (`/api/v1/markdown/convert/*`) and never exposed to the browser. |
 
 `fontend/public/runtime-config.js` contains an empty fallback config for standalone Vite/dev usage. If `/runtime-config.js` cannot be loaded, the SPA still boots with empty config values; API-dependent features may fail only when used. In Vite dev, `/api` is proxied to `http://localhost:8080`, while `/runtime-config.js` is served from the local fallback file.
 
@@ -310,7 +310,7 @@ var dist embed.FS
 
 The SPA fallback route is registered **last** in `internal/api/router/router.go` so API routes are not shadowed.
 
-Runtime frontend config is served before the SPA catch-all via `/runtime-config.js`. Keep this route registered before `serveFrontend()` and keep deployment config in backend env keys (`API_BASE_URL`, `APP_ID`, `MARKDOWN_API_URL`, `MARKDOWN_API_KEY`), not in `fontend/.env.*` files.
+Runtime frontend config is served before the SPA catch-all via `/runtime-config.js`. Keep this route registered before `serveFrontend()` and keep deployment config in backend env keys (`API_BASE_URL`, `APP_ID`), not in `fontend/.env.*` files. Everything in this route is public, so never add secrets to it.
 
 ### Frontend Dev Commands
 

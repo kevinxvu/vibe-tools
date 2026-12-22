@@ -301,7 +301,7 @@ Requirements:
 		Subject string `json:"subject"`
 		Body    string `json:"body"`
 	}
-	if err := json.Unmarshal([]byte(resp.Content), &parsed); err != nil {
+	if err := json.Unmarshal([]byte(stripJSONFence(resp.Content)), &parsed); err != nil {
 		// Fallback if JSON parsing fails
 		return &EmailGeneratorResp{Subject: "Generated Email", Body: resp.Content}, nil
 	}
@@ -428,6 +428,15 @@ func (s *LLMService) Ocr(ctx context.Context, authUsr *model.AuthUser, data OcrD
 	return &OcrResp{Content: content}, nil
 }
 
+// stripJSONFence removes the Markdown code fence some models wrap around JSON output
+func stripJSONFence(content string) string {
+	content = strings.TrimSpace(content)
+	content = strings.TrimPrefix(content, "```json")
+	content = strings.TrimPrefix(content, "```")
+	content = strings.TrimSuffix(content, "```")
+	return strings.TrimSpace(content)
+}
+
 // SmartChatReply analyzes a conversation and returns 5 reply suggestions
 func (s *LLMService) SmartChatReply(ctx context.Context, authUsr *model.AuthUser, data SmartChatReplyData) (*SmartChatReplyResp, error) {
 	langLabel := langLabels[data.TargetLang]
@@ -483,7 +492,7 @@ FORMAT:
 	}
 
 	var suggestions []string
-	if err := json.Unmarshal([]byte(resp.Content), &suggestions); err != nil {
+	if err := json.Unmarshal([]byte(stripJSONFence(resp.Content)), &suggestions); err != nil {
 		return nil, ErrSmartChatFailed.SetInternal(err)
 	}
 

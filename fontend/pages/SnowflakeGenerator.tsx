@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Database, RefreshCw, Copy, Search } from 'lucide-react';
 import { Button, Input, Card, Badge } from '../components/UI';
 import { useToast } from '../context/ToastContext';
+import { copyText } from '../lib/clipboard';
 
 export const SnowflakeGenerator: React.FC = () => {
   const [generatedId, setGeneratedId] = useState<string>('');
@@ -32,8 +33,8 @@ export const SnowflakeGenerator: React.FC = () => {
 
   const generateSnowflake = () => {
     const now = BigInt(Date.now());
-    const worker = BigInt(workerId) & MAX_WORKER_ID;
-    const dc = BigInt(dataCenterId) & MAX_DATA_CENTER_ID;
+    const worker = BigInt(workerId || 0) & MAX_WORKER_ID;
+    const dc = BigInt(dataCenterId || 0) & MAX_DATA_CENTER_ID;
     const seq = BigInt(sequence); // In a real app, this would increment per ms
 
     const id = ((now - EPOCH) << TIMESTAMP_LEFT_SHIFT) |
@@ -69,7 +70,7 @@ export const SnowflakeGenerator: React.FC = () => {
   };
 
   const copyToClipboard = () => {
-    navigator.clipboard.writeText(generatedId);
+    copyText(generatedId);
     showToast(t('common.copiedToClipboard'));
   };
 
@@ -91,13 +92,13 @@ export const SnowflakeGenerator: React.FC = () => {
             <Input 
               label="Worker ID (0-31)" 
               type="number" max="31" min="0" 
-              value={workerId} 
+              value={Number.isNaN(workerId) ? '' : workerId} 
               onChange={e => setWorkerId(parseInt(e.target.value))} 
             />
             <Input 
               label="Data Center ID (0-31)" 
               type="number" max="31" min="0" 
-              value={dataCenterId} 
+              value={Number.isNaN(dataCenterId) ? '' : dataCenterId} 
               onChange={e => setDataCenterId(parseInt(e.target.value))} 
             />
           </div>

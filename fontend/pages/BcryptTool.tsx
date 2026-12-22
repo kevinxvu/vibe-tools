@@ -6,6 +6,7 @@ import { Button, Card, Input, Badge } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import bcrypt from 'bcryptjs';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 type Mode = 'generator' | 'checker';
 
@@ -28,7 +29,7 @@ export const BcryptTool: React.FC = () => {
 
   // Load saved state on mount
   const { loadState } = useToolState('bcrypt-tool', {
-    inputs: { mode, inputPassword, saltRounds, checkPassword, checkHash },
+    inputs: { mode, saltRounds, checkHash }, // passwords are never persisted
     outputs: { generatedHash },
   });
 
@@ -36,9 +37,7 @@ export const BcryptTool: React.FC = () => {
     const saved = loadState();
     if (saved) {
       setMode(saved.inputs.mode || 'generator');
-      setInputPassword(saved.inputs.inputPassword || '');
       setSaltRounds(saved.inputs.saltRounds || 10);
-      setCheckPassword(saved.inputs.checkPassword || '');
       setCheckHash(saved.inputs.checkHash || '');
       setGeneratedHash(saved.outputs.generatedHash || '');
     }
@@ -46,7 +45,7 @@ export const BcryptTool: React.FC = () => {
 
   // Auto-save state
   useToolState('bcrypt-tool', {
-    inputs: { mode, inputPassword, saltRounds, checkPassword, checkHash },
+    inputs: { mode, saltRounds, checkHash }, // passwords are never persisted
     outputs: { generatedHash },
   });
 
@@ -92,7 +91,7 @@ export const BcryptTool: React.FC = () => {
 
   const copyToClipboard = (text: string) => {
     if (!text) return;
-    navigator.clipboard.writeText(text);
+    copyText(text);
     showToast(t('common.copiedToClipboard'));
   };
 

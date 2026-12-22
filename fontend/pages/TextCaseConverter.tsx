@@ -6,6 +6,8 @@ import { Button, Card, Badge } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
+import { capitalize, removeAccents, splitWords } from '../lib/text';
 
 export const TextCaseConverter: React.FC = () => {
   const [input, setInput] = useState('');
@@ -37,59 +39,25 @@ export const TextCaseConverter: React.FC = () => {
 
   const handleCopy = () => {
     if (!output) return;
-    navigator.clipboard.writeText(output);
+    copyText(output);
     showToast(t('tools.textCaseConverter.resultCopied'));
   };
 
-  const removeAccents = (str: string) => {
-    return str
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/đ/g, "d")
-      .replace(/Đ/g, "D");
-  };
+  const toTitleCase = (str: string) => str.replace(/[\p{L}\p{N}]\S*/gu, capitalize);
 
-  const toTitleCase = (str: string) => {
-    return str.replace(
-      /\w\S*/g,
-      (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase()
-    );
-  };
+  const toSentenceCase = (str: string) =>
+    str.toLowerCase().replace(/(^\s*|[.!?]\s*)\p{L}/gu, c => c.toUpperCase());
 
-  const toSentenceCase = (str: string) => {
-    return str.toLowerCase().replace(/(^\s*\w|[\.\!\?]\s*\w)/g, c => c.toUpperCase());
-  };
+  const toPascalCase = (str: string) => splitWords(str).map(capitalize).join('');
 
   const toCamelCase = (str: string) => {
-    return str
-      .replace(/(?:^\w|[A-Z]|\b\w)/g, (word, index) => {
-        return index === 0 ? word.toLowerCase() : word.toUpperCase();
-      })
-      .replace(/\s+/g, '')
-      .replace(/[^a-zA-Z0-9]+/g, '');
+    const [first = '', ...rest] = splitWords(str);
+    return first.toLowerCase() + rest.map(capitalize).join('');
   };
 
-  const toPascalCase = (str: string) => {
-    return str
-      .replace(/\w+/g, function(w){return w[0].toUpperCase() + w.slice(1).toLowerCase();})
-      .replace(/\s+/g, '')
-      .replace(/[^a-zA-Z0-9]+/g, '');
-  };
+  const toSnakeCase = (str: string) => splitWords(str).join('_').toLowerCase();
 
-  const toSnakeCase = (str: string) => {
-    return str
-      .match(/[A-Z]{2,}(?=[A-Z][a-z]+[0-9]*|\b)|[A-Z]?[a-z]+[0-9]*|[A-Z]|[0-9]+/g)
-      ?.map(x => x.toLowerCase())
-      .join('_') || str;
-  };
-
-  const toKebabCase = (str: string) => {
-    const cleanStr = removeAccents(str);
-    return cleanStr
-      .match(/[A-Z]{2,}(?=[A-Z][a-z]+[0-9]*|\b)|[A-Z]?[a-z]+[0-9]*|[A-Z]|[0-9]+/g)
-      ?.map(x => x.toLowerCase())
-      .join('-') || cleanStr.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
-  };
+  const toKebabCase = (str: string) => splitWords(removeAccents(str)).join('-').toLowerCase();
 
   const toAlternatingCase = (str: string) => {
     return str.split('').map((c, i) => i % 2 === 0 ? c.toLowerCase() : c.toUpperCase()).join('');

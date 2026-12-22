@@ -5,6 +5,7 @@ import { Copy, RefreshCw, FileText, ArrowRight, Info } from 'lucide-react';
 import { Button, Input, Card } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 export const TextReplacer: React.FC = () => {
   const [template, setTemplate] = useState('My name is {{name}} and I am {{Base64Encode|{{status}}}}.');
@@ -74,16 +75,15 @@ export const TextReplacer: React.FC = () => {
 
   // Generate result (runs on debounced template to avoid blocking the UI)
   useEffect(() => {
-    let output = debouncedTemplate;
+    // 1. First Pass: Replace Variables (a function replacement keeps "$" in values literal)
+    let output = debouncedTemplate.replace(
+      /\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g,
+      (placeholder, name) => variables[name] || placeholder
+    );
 
-    // 1. First Pass: Replace Variables
-    Object.entries(variables).forEach(([key, value]) => {
-      const replaceRegex = new RegExp(`\\{\\{\\s*${key}\\s*\\}\\}`, 'g');
-      output = output.replace(replaceRegex, value || `{{${key}}}`);
-    });
-
-    // 2. Second Pass: Process Helper Functions (max 5 nested levels)
-    const funcRegex = /\{\{(Base64Encode|Base64Decode|Base64UrlEncode|Base64UrlDecode|UrlEncode|UrlDecode)\|(.+?)\}\}/gi;
+    // 2. Second Pass: Process Helper Functions (max 5 nested levels), innermost first.
+    // Helpers around a variable that has no value yet are left as they are.
+    const funcRegex = /\{\{(Base64Encode|Base64Decode|Base64UrlEncode|Base64UrlDecode|UrlEncode|UrlDecode)\|((?:(?!\{\{|\}\})[\s\S])+)\}\}/gi;
     let loops = 0;
     let hasMatch = true;
     while (hasMatch && loops < 5) {
@@ -115,7 +115,7 @@ export const TextReplacer: React.FC = () => {
   }, [debouncedTemplate, variables]);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(result);
+    copyText(result);
     showToast(t('tools.textReplacer.resultCopied'));
   };
 
@@ -194,15 +194,15 @@ export const TextReplacer: React.FC = () => {
             ) : (
               <div className="grid gap-3">
                 {Object.keys(variables).map((key) => (
-                  <div key={key} className="bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center gap-3">
-                    <div className="w-1/3 min-w-[100px]">
-                      <span className="text-xs font-mono font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 px-2 py-1 rounded">
+                  <div key={key} className="bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                    <div className="sm:w-1/3 min-w-0">
+                      <span className="text-xs font-mono font-medium text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-900/30 px-2 py-1 rounded break-all">
                         {key}
                       </span>
                     </div>
-                    <ArrowRight size={14} className="text-slate-400" />
+                    <ArrowRight size={14} className="hidden sm:block shrink-0 text-slate-400" />
                     <textarea
-                      className="flex-1 min-h-[42px] max-h-40 px-3 py-2 text-sm font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none resize-y leading-snug"
+                      className="sm:flex-1 min-w-0 min-h-[42px] max-h-40 px-3 py-2 text-sm font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none resize-y leading-snug"
                       placeholder={t('tools.textReplacer.valueFor') + ' ' + key}
                       value={variables[key]}
                       rows={1}

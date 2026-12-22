@@ -19,6 +19,7 @@ var langLabels = map[string]string{
 	"fr":   "French",
 	"de":   "German",
 	"es":   "Spanish",
+	"ru":   "Russian",
 }
 
 // emailTones maps tone IDs to their display labels
@@ -68,7 +69,7 @@ var (
 // ChatToArticleData contains request data for chat to article
 type ChatToArticleData struct {
 	ChatLog    string `json:"chat_log" validate:"required"`
-	TargetLang string `json:"target_lang" validate:"required,oneof=en vi fr de es ja ko zh"`
+	TargetLang string `json:"target_lang" validate:"required,oneof=vi en th zh ja ko fr de es ru"`
 }
 
 // ChatToArticleResp contains article content generated from chat
@@ -79,8 +80,8 @@ type ChatToArticleResp struct {
 // AiTranslatorData contains request data for text translation
 type AiTranslatorData struct {
 	InputText  string `json:"input_text" validate:"required"`
-	SourceLang string `json:"source_lang" validate:"required,oneof=auto vi en th zh ja ko fr de es"`
-	TargetLang string `json:"target_lang" validate:"required,oneof=vi en th zh ja ko fr de es"`
+	SourceLang string `json:"source_lang" validate:"required,oneof=auto vi en th zh ja ko fr de es ru"`
+	TargetLang string `json:"target_lang" validate:"required,oneof=vi en th zh ja ko fr de es ru"`
 	Context    string `json:"context"`
 }
 
@@ -93,8 +94,8 @@ type AiTranslatorResp struct {
 type AiTranscriberData struct {
 	File       io.Reader `json:"-"`
 	FileName   string    `json:"file_name" validate:"required"`
-	InputLang  string    `json:"input_lang" validate:"required,oneof=auto vi en th zh ja ko fr de es"`
-	OutputLang string    `json:"output_lang" validate:"required,oneof=vi en th zh ja ko fr de es"`
+	InputLang  string    `json:"input_lang" validate:"required,oneof=auto vi en th zh ja ko fr de es ru"`
+	OutputLang string    `json:"output_lang" validate:"required,oneof=vi en th zh ja ko fr de es ru"`
 	Format     string    `json:"format" validate:"required,oneof=text json srt"`
 }
 
@@ -106,7 +107,7 @@ type AiTranscriberResp struct {
 // EmailGeneratorData contains request data for email generation
 type EmailGeneratorData struct {
 	Topic    string `json:"topic" validate:"required"`
-	Language string `json:"language" validate:"required,oneof=vi en th zh ja ko"`
+	Language string `json:"language" validate:"required,oneof=vi en th zh ja ko fr de es ru"`
 	Tone     string `json:"tone" validate:"required,oneof=professional formal casual friendly urgent apologetic"`
 }
 
@@ -155,7 +156,7 @@ type SmartChatReplyData struct {
 	TextInput  string `json:"text_input"`
 	Image      []byte `json:"-"`
 	MimeType   string `json:"mime_type"`
-	TargetLang string `json:"target_lang" validate:"required,oneof=vi en th zh ja ko"`
+	TargetLang string `json:"target_lang" validate:"required,oneof=vi en th zh ja ko fr de es ru"`
 	Style      string `json:"style" validate:"required,oneof=professional friendly flirty humorous witty mimic empathetic direct"`
 }
 
@@ -167,7 +168,7 @@ type SmartChatReplyResp struct {
 // TextSummarizerData contains request data for text summarization
 type TextSummarizerData struct {
 	Text       string `json:"text" validate:"required"`
-	TargetLang string `json:"target_lang" validate:"required,oneof=vi en th zh ja ko"`
+	TargetLang string `json:"target_lang" validate:"required,oneof=vi en th zh ja ko fr de es ru"`
 	Mode       string `json:"mode" validate:"required,oneof=shortest key_points concise detailed professional"`
 }
 

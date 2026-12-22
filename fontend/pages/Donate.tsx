@@ -3,6 +3,7 @@ import { Heart, Coffee, Zap, Server, DollarSign, Copy, Check } from 'lucide-reac
 import { Card } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { useTranslation } from 'react-i18next';
+import { copyText } from '../lib/clipboard';
 
 export const Donate: React.FC = () => {
   const { showToast } = useToast();
@@ -10,7 +11,7 @@ export const Donate: React.FC = () => {
   const { t } = useTranslation();
 
   const copyToClipboard = (text: string, label: string) => {
-    navigator.clipboard.writeText(text).then(() => {
+    copyText(text).then(() => {
       setCopiedField(label);
       showToast(t('donate.accountNumberCopied'), 'success');
       setTimeout(() => setCopiedField(null), 2000);
@@ -91,8 +92,8 @@ export const Donate: React.FC = () => {
               </p>
               
               {/* QR Code Placeholder */}
-              <div className="bg-white dark:bg-slate-800 p-6 rounded-xl inline-block mb-4 border-2 border-slate-200 dark:border-slate-700">
-                <div className="w-64 h-64 bg-slate-100 dark:bg-slate-700 rounded-lg flex items-center justify-center">
+              <div className="bg-white dark:bg-slate-800 p-3 sm:p-6 rounded-xl inline-block max-w-full mb-4 border-2 border-slate-200 dark:border-slate-700">
+                <div className="w-64 max-w-full aspect-square bg-slate-100 dark:bg-slate-700 rounded-lg flex items-center justify-center">
                   {/* Thay thế bằng QR code thực tế của bạn */}
                   <img 
                     src="https://img.vietqr.io/image/VCB-1014903559-compact.png?amount=50000&addInfo=Ung%20ho%20VibeTools&accountName=VU%20VAN%20DUONG" 

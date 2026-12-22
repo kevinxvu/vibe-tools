@@ -11,6 +11,7 @@ import { transcribeAudio, type TranscribeFormat } from '../lib/services/llmServi
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 const OUTPUT_FORMATS = [
   { id: 'text', label: 'Plain Text', icon: FileType, desc: 'Just the transcript content' },
@@ -112,7 +113,7 @@ export const AiTranscriber: React.FC = () => {
   };
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(result);
+    copyText(result);
     showToast(t('common.copiedToClipboard'));
   };
 

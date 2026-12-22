@@ -11,6 +11,7 @@ import { MarkdownRenderer } from '../components/MarkdownRenderer';
 import { parseMarkdownFromText, parseMarkdownFromUrl, parseMarkdownFromFile } from '../lib/services/markdownParserService';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
+import { copyText } from '../lib/clipboard';
 
 
 type InputMode = 'text' | 'url' | 'file';
@@ -100,7 +101,7 @@ export const MarkdownParser: React.FC = () => {
 
   const handleCopy = () => {
     if (!result) return;
-    navigator.clipboard.writeText(result);
+    copyText(result);
     setCopied(true);
     showToast(t('tools.markdownParser.copiedToast'), 'success');
     setTimeout(() => setCopied(false), 2000);

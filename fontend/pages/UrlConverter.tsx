@@ -9,6 +9,7 @@ import { Button, Card, Badge } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 type Mode = 'encode' | 'decode';
 
@@ -73,7 +74,7 @@ export const UrlConverter: React.FC = () => {
 
   const copyToClipboard = (text: string) => {
     if (!text) return;
-    navigator.clipboard.writeText(text);
+    copyText(text);
     showToast(t('common.copiedToClipboard'));
   };
 

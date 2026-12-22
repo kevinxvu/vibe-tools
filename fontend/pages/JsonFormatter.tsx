@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   Code2, AlignLeft, Minimize2, Trash2, AlertTriangle, 
@@ -9,6 +9,8 @@ import { Button, Card, Badge } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
+import { formatJson, parseJsonExact, RawNumber } from '../lib/json';
 
 type ViewMode = 'code' | 'tree';
 
@@ -79,10 +81,11 @@ const stripJsonComments = (json: string): string => {
   return result;
 };
 
-const parseJsonWithComments = (json: string) => JSON.parse(stripJsonComments(json));
+const INDENT = '  ';
 
 // --- Tree View Components ---
 const JsonValue: React.FC<{ value: any }> = ({ value }) => {
+  if (value instanceof RawNumber) return <span className="text-blue-600 dark:text-blue-400">{value.source}</span>;
   if (value === null) return <span className="text-red-500">null</span>;
   if (typeof value === 'boolean') return <span className="text-purple-600 dark:text-purple-400">{value.toString()}</span>;
   if (typeof value === 'number') return <span className="text-blue-600 dark:text-blue-400">{value}</span>;
@@ -92,7 +95,7 @@ const JsonValue: React.FC<{ value: any }> = ({ value }) => {
 
 const JsonNode: React.FC<{ name?: string, value: any, isLast?: boolean, depth?: number }> = ({ name, value, isLast = true, depth = 0 }) => {
   const [expanded, setExpanded] = useState(depth < 2); // Auto expand top 2 levels
-  const isObject = typeof value === 'object' && value !== null;
+  const isObject = typeof value === 'object' && value !== null && !(value instanceof RawNumber);
   const isArray = Array.isArray(value);
   const isEmpty = isObject && Object.keys(value).length === 0;
 
@@ -175,7 +178,7 @@ export const JsonFormatter: React.FC = () => {
   // Load saved state on mount
   const { loadState } = useToolState('json-formatter', {
     inputs: { json: input, viewMode },
-    outputs: { parsed: parsedData },
+    outputs: {},
   });
 
   useEffect(() => {
@@ -189,7 +192,7 @@ export const JsonFormatter: React.FC = () => {
   // Auto-save state
   useToolState('json-formatter', {
     inputs: { json: input, viewMode },
-    outputs: { parsed: parsedData },
+    outputs: {},
   });
 
   useEffect(() => {
@@ -200,7 +203,7 @@ export const JsonFormatter: React.FC = () => {
     }
 
     try {
-      const parsed = parseJsonWithComments(input);
+      const parsed = parseJsonExact(stripJsonComments(input));
       setParsedData(parsed);
       setError(null);
     } catch (err: any) {
@@ -210,16 +213,25 @@ export const JsonFormatter: React.FC = () => {
     }
   }, [input]);
 
+  const formattedJson = useMemo(() => {
+    try {
+      return formatJson(stripJsonComments(input), INDENT);
+    } catch {
+      return '';
+    }
+  }, [input]);
+  const isValid = formattedJson !== '';
+
   const handleFormat = () => {
-    if (parsedData) {
-      setInput(JSON.stringify(parsedData, null, 2));
+    if (isValid) {
+      setInput(formatJson(stripJsonComments(input), INDENT));
       showToast(t('tools.jsonFormatter.jsonBeautified'));
     }
   };
 
   const handleMinify = () => {
-    if (parsedData) {
-      setInput(JSON.stringify(parsedData));
+    if (isValid) {
+      setInput(formatJson(stripJsonComments(input)));
       showToast(t('tools.jsonFormatter.jsonMinified'));
     }
   };
@@ -232,7 +244,7 @@ export const JsonFormatter: React.FC = () => {
 
   const handleCopy = () => {
     if (input) {
-      navigator.clipboard.writeText(input);
+      copyText(input);
       showToast(t('tools.jsonFormatter.jsonCopied'));
     }
   };
@@ -256,7 +268,7 @@ export const JsonFormatter: React.FC = () => {
     if (!input) return;
     try {
       // Use parsed data to stringify if valid, otherwise use raw input
-      const content = parsedData ? JSON.stringify(parsedData, null, 2) : input;
+      const content = isValid ? formattedJson : input;
       const blob = new Blob([content], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -386,7 +398,7 @@ export const JsonFormatter: React.FC = () => {
                    </div>
                 ) : viewMode === 'code' ? (
                   <pre className="font-mono text-sm text-slate-800 dark:text-slate-300 whitespace-pre-wrap">
-                    {JSON.stringify(parsedData, null, 2)}
+                    {formattedJson}
                   </pre>
                 ) : (
                   <div className="select-text">

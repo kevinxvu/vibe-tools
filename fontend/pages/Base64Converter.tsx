@@ -9,6 +9,7 @@ import { Button, Card, Input, Badge } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 type Mode = 'encode' | 'decode';
 
@@ -18,6 +19,8 @@ export const Base64Converter: React.FC = () => {
   const [output, setOutput] = useState('');
   const [filename, setFilename] = useState('decoded_file.bin');
   const [error, setError] = useState<string | null>(null);
+  // Uploaded file waiting in encode mode, already converted to Base64
+  const [sourceFile, setSourceFile] = useState<{ name: string; base64: string } | null>(null);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { showToast } = useToast();
@@ -61,7 +64,7 @@ export const Base64Converter: React.FC = () => {
       // 2. Convert binary string to UTF-8 bytes
       const bytes = Uint8Array.from(binString, (m) => m.codePointAt(0)!);
       // 3. Decode UTF-8 bytes to string
-      return new TextDecoder().decode(bytes);
+      return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     } catch (e) {
       throw new Error("Invalid Base64 string or broken UTF-8 sequence.");
     }
@@ -71,6 +74,10 @@ export const Base64Converter: React.FC = () => {
 
   const handleProcess = () => {
     setError(null);
+    if (mode === 'encode' && sourceFile) {
+      setOutput(sourceFile.base64);
+      return;
+    }
     if (!input.trim()) {
       setOutput('');
       return;
@@ -81,7 +88,7 @@ export const Base64Converter: React.FC = () => {
         const encoded = utf8ToBase64(input);
         setOutput(encoded);
       } else {
-        // Try decoding to text first for preview
+        atob(input); // Reject malformed Base64 before trying to read it as text
         try {
           const decoded = base64ToUtf8(input);
           setOutput(decoded);
@@ -91,7 +98,7 @@ export const Base64Converter: React.FC = () => {
         }
       }
     } catch (err: any) {
-      setError(err.message);
+      setError(mode === 'decode' ? 'Invalid Base64 string.' : err.message);
       setOutput('');
     }
   };
@@ -111,15 +118,15 @@ export const Base64Converter: React.FC = () => {
         const result = ev.target?.result as string;
         // Result is "data:mime;base64,RAW_STRING". We want the raw string.
         const rawBase64 = result.split(',')[1];
-        setInput(mode === 'encode' ? "File loaded, click Encode to view result." : rawBase64);
-        
-        if (mode === 'encode') {
-           setOutput(rawBase64);
-           showToast(t('tools.base64Converter.fileEncoded', { filename: file.name }));
-        }
+        setInput('');
+        setError(null);
+        setSourceFile({ name: file.name, base64: rawBase64 });
+        setOutput(rawBase64);
+        showToast(t('tools.base64Converter.fileEncoded', { filename: file.name }));
       };
       
       reader.readAsDataURL(file);
+      e.target.value = ''; // Reset so the same file can be selected again
     }
   };
 
@@ -156,7 +163,7 @@ export const Base64Converter: React.FC = () => {
 
   const copyToClipboard = (text: string) => {
     if (!text) return;
-    navigator.clipboard.writeText(text);
+    copyText(text);
     showToast(t('common.copiedToClipboard'));
   };
 
@@ -179,6 +186,7 @@ export const Base64Converter: React.FC = () => {
             if (mode === 'encode') return;
             setMode('encode');
             setInput('');
+            setSourceFile(null);
             setOutput('');
             setError(null);
           }}
@@ -196,6 +204,7 @@ export const Base64Converter: React.FC = () => {
             if (mode === 'decode') return;
             setMode('decode');
             setInput('');
+            setSourceFile(null);
             setOutput('');
             setError(null);
           }}
@@ -225,7 +234,7 @@ export const Base64Converter: React.FC = () => {
                     <Upload size={14} /> {t('tools.base64Converter.uploadFile')}
                   </button>
                 )}
-                <button onClick={() => setInput('')} className="text-slate-400 hover:text-red-500"><Trash2 size={16} /></button>
+                <button onClick={() => { setInput(''); setSourceFile(null); setOutput(''); setError(null); }} className="text-slate-400 hover:text-red-500"><Trash2 size={16} /></button>
                 <button onClick={() => copyToClipboard(input)} className="text-slate-400 hover:text-indigo-500"><Copy size={16} /></button>
               </div>
             </div>
@@ -239,8 +248,8 @@ export const Base64Converter: React.FC = () => {
 
             <CodeEditor 
               value={input} 
-              onChange={(val) => { setInput(val); if(mode==='encode') handleProcess(); }}
-              placeholder={mode === 'encode' ? "Type text (e.g., Xin chào) to encode..." : "Paste Base64 string to decode..."}
+              onChange={(val) => { setInput(val); setSourceFile(null); }}
+              placeholder={sourceFile ? `File: ${sourceFile.name}` : mode === 'encode' ? "Type text (e.g., Xin chào) to encode..." : "Paste Base64 string to decode..."}
             />
           </Card>
           

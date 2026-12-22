@@ -10,6 +10,7 @@ import { Button, Card, Badge, Input } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 interface LogEntry {
   id: string;
@@ -38,6 +39,42 @@ interface LogEntry {
   status_code?: number;
   [key: string]: any;
 }
+
+// pino/bunyan write levels as numbers
+const NUMERIC_LEVELS: Record<string, string> = {
+  10: 'trace', 20: 'debug', 30: 'info', 40: 'warn', 50: 'error', 60: 'fatal',
+};
+
+const TEXT_FIELDS = [
+  'message', 'type', 'trace_id', 'latency', 'query', 'row', 'method', 'uri', 'url',
+  'request_body', 'response_body', 'request', 'response', 'header',
+];
+
+/** Log fields can hold any JSON value, but the UI renders these ones as text. */
+const toText = (value: unknown): string =>
+  typeof value === 'object' ? JSON.stringify(value) : String(value);
+
+const normalizeLog = (parsed: Record<string, any>) => {
+  const log: Record<string, any> = { ...parsed };
+  log.message = parsed.message ?? parsed.msg;
+  TEXT_FIELDS.forEach(field => {
+    if (log[field] === null || log[field] === undefined) delete log[field];
+    else log[field] = toText(log[field]);
+  });
+
+  const level = toText(parsed.level ?? parsed.severity ?? 'unknown');
+  log.level = NUMERIC_LEVELS[level] ?? level;
+
+  const time = parsed.timestamp ?? parsed.time ?? parsed.ts;
+  const date = new Date(typeof time === 'string' ? time : Number(time ?? NaN));
+  log.timestamp = Number.isNaN(date.getTime()) ? (time == null ? undefined : toText(time)) : typeof time === 'string' ? time : date.toISOString();
+
+  ['status', 'status_code'].forEach(field => {
+    const status = Number(parsed[field]);
+    log[field] = parsed[field] == null || Number.isNaN(status) ? undefined : status;
+  });
+  return log;
+};
 
 export const LogAnalyzer: React.FC = () => {
   const [inputText, setInputText] = useState('');
@@ -75,6 +112,7 @@ export const LogAnalyzer: React.FC = () => {
     return inputText.split('\n').filter(line => line.trim()).map((line, idx) => {
       try {
         const parsed = JSON.parse(line);
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw new Error('Not a log object');
         // Derive latency_ms from latency string (e.g. "2.568741ms", "123.4µs")
         let latency_ms: number | undefined = undefined;
         if (parsed.latency) {
@@ -86,10 +124,10 @@ export const LogAnalyzer: React.FC = () => {
           else if (sMatch)  latency_ms = parseFloat(sMatch[1]) * 1000;
         }
         return {
+          ...normalizeLog(parsed),
           id: `log-${idx}`,
           raw: parsed,
           latency_ms,
-          ...parsed
         } as LogEntry;
       } catch (e) {
         return {
@@ -113,7 +151,7 @@ export const LogAnalyzer: React.FC = () => {
 
   const getLevelColor = (level: string) => {
     switch (level.toLowerCase()) {
-      case 'error': return 'red';
+      case 'error': case 'fatal': return 'red';
       case 'warn': case 'warning': return 'orange';
       case 'info': return 'indigo';
       case 'debug': return 'slate';
@@ -131,14 +169,15 @@ export const LogAnalyzer: React.FC = () => {
   const formatTimestamp = (ts?: string) => {
     if (!ts) return '--:--:--';
     try {
-      return new Date(ts).toLocaleTimeString();
+      const date = new Date(ts);
+      return Number.isNaN(date.getTime()) ? ts : date.toLocaleTimeString();
     } catch (e) {
       return ts;
     }
   };
 
   const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
+    copyText(text);
     showToast(t('common.copiedToClipboard'));
   };
 
@@ -265,7 +304,7 @@ export const LogAnalyzer: React.FC = () => {
                             <button
                               onClick={(e) => { e.stopPropagation(); copyToClipboard(JSON.stringify(log.raw)); }}
                               title="Copy raw JSON"
-                              className="opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400"
+                              className="sm:opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400"
                             >
                               <Copy size={13} />
                             </button>
@@ -330,7 +369,7 @@ export const LogAnalyzer: React.FC = () => {
                                {selectedLog.status}
                              </Badge>
                              <span className="text-sm font-bold text-slate-800 dark:text-slate-200">{selectedLog.method}</span>
-                             <span className="text-xs font-mono text-slate-600 dark:text-slate-400">{selectedLog.uri}</span>
+                             <span className="text-xs font-mono text-slate-600 dark:text-slate-400 break-all min-w-0">{selectedLog.uri}</span>
                            </div>
                         </div>
 
@@ -403,7 +442,7 @@ export const LogAnalyzer: React.FC = () => {
                             <div>
                               <h4 className="text-xs font-bold text-slate-500 uppercase mb-2">Request Headers</h4>
                               <div className="bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-slate-800 rounded-lg p-3 space-y-1 overflow-auto max-h-48">
-                                {entries.map(([k, v]) => (
+                                {entries.map(([k, v]) => [k, toText(v)]).map(([k, v]) => (
                                   <div key={k} className="flex gap-2 text-[11px]">
                                     <span className="text-violet-600 dark:text-violet-400 font-mono shrink-0">{k}:</span>
                                     <span className="text-slate-600 dark:text-slate-400 font-mono break-all">
@@ -455,7 +494,7 @@ export const LogAnalyzer: React.FC = () => {
                     <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
                       <h4 className="text-xs font-bold text-slate-500 uppercase mb-3">All Log Fields</h4>
                       <div className="space-y-2">
-                        {Object.entries(selectedLog.raw).map(([key, value]) => {
+                        {Object.entries(typeof selectedLog.raw === 'object' ? selectedLog.raw : { message: selectedLog.raw }).map(([key, value]) => {
                           if (['query', 'request_body', 'response_body', 'request', 'response', 'header'].includes(key)) return null;
                           return (
                             <div key={key} className="flex justify-between gap-4 py-1 text-xs border-b border-slate-50 dark:border-slate-800/50">

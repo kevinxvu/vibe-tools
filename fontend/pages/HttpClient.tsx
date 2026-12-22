@@ -10,6 +10,9 @@ import { HttpRequestState, HttpResponseState } from '../types';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
+import { parseCurl } from '../lib/curl';
+import { redactHeaders } from '../lib/localStorage';
 
 export const HttpClient: React.FC = () => {
   const [request, setRequest] = useState<HttpRequestState>({
@@ -42,8 +45,8 @@ export const HttpClient: React.FC = () => {
 
   // Load saved state on mount
   const { loadState } = useToolState('http-client', {
-    inputs: { request, activeTab },
-    outputs: { response },
+    inputs: { request: { ...request, headers: redactHeaders(request.headers) }, activeTab },
+    outputs: {},
   });
 
   useEffect(() => {
@@ -56,8 +59,8 @@ export const HttpClient: React.FC = () => {
 
   // Auto-save state
   useToolState('http-client', {
-    inputs: { request, activeTab },
-    outputs: { response },
+    inputs: { request: { ...request, headers: redactHeaders(request.headers) }, activeTab },
+    outputs: {},
   });
 
   // Initialize params from default URL on mount
@@ -188,65 +191,26 @@ export const HttpClient: React.FC = () => {
   };
 
   const copyCurl = () => {
-    navigator.clipboard.writeText(generateCurl());
+    copyText(generateCurl());
     showToast(t('tools.httpClient.curlCopied'));
   };
 
   // --- Logic: Import cURL ---
-  const parseCurl = (curlStr: string) => {
+  const importCurl = (curlStr: string) => {
     try {
-      let method = 'GET';
-      let url = '';
-      let headers: { key: string, value: string }[] = [];
-      let body = '';
-
-      const normalized = curlStr.replace(/\\\n/g, ' ').replace(/\s+/g, ' ').trim();
-
-      const methodMatch = normalized.match(/-X\s+([A-Z]+)/);
-      if (methodMatch) method = methodMatch[1];
-
-      const headerRegex = /(?:-H|--header)\s+["']([^"']+)["']/g;
-      let hMatch;
-      while ((hMatch = headerRegex.exec(normalized)) !== null) {
-        const parts = hMatch[1].split(/:(.*)/);
-        if (parts.length >= 2) {
-          headers.push({ key: parts[0].trim(), value: parts[1].trim() });
-        }
-      }
-
-      const dataRegex = /(?:-d|--data|--data-raw|--data-binary)\s+['"]((?:[^'"\\]|\\.)*)['"]/;
-      const bodyMatch = normalized.match(dataRegex);
-      if (bodyMatch) {
-        body = bodyMatch[1];
-        if (!methodMatch) method = 'POST';
-      }
-
-      const urlRegex = /https?:\/\/[^\s"']+/;
-      const urlMatch = normalized.match(urlRegex);
-      if (urlMatch) url = urlMatch[0];
+      const { method, url, headers, body } = parseCurl(curlStr);
 
       const params: { key: string; value: string }[] = [];
       if (url.includes('?')) {
-        try {
-          const [_, query] = url.split(/\?(.*)/s);
-          const searchParams = new URLSearchParams(query);
-          searchParams.forEach((value, key) => params.push({ key, value }));
-        } catch(e) {}
+        new URLSearchParams(url.slice(url.indexOf('?') + 1)).forEach((value, key) => params.push({ key, value }));
       }
 
       let bodyType: 'json' | 'xml' | 'text' = 'text';
-      const ct = headers.find(h => h.key.toLowerCase() === 'content-type')?.value?.toLowerCase();
+      const ct = headers.find(h => h.key.toLowerCase() === 'content-type')?.value.toLowerCase();
       if (ct?.includes('json')) bodyType = 'json';
       else if (ct?.includes('xml')) bodyType = 'xml';
 
-      setRequest({
-        method: method as any,
-        url,
-        headers,
-        params,
-        body,
-        bodyType
-      });
+      setRequest({ method: method as any, url, headers, params, body, bodyType });
       setIsCurlModalOpen(false);
       setCurlInput('');
       showToast(t('tools.httpClient.curlImported'), 'success');
@@ -336,7 +300,7 @@ export const HttpClient: React.FC = () => {
 
   return (
     <div className="container mx-auto px-4 py-6 max-w-7xl lg:h-[calc(100vh-4rem)] h-auto flex flex-col">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white">HTTP Client</h1>
           <p className="text-sm text-slate-500">{t('tools.httpClient.pageDescription')}</p>
@@ -351,20 +315,22 @@ export const HttpClient: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex gap-2 mb-6">
+      <div className="flex flex-wrap sm:flex-nowrap gap-2 mb-6">
         <select 
-          className="h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-medium text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none"
+          className="flex-1 sm:flex-none h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 font-medium text-slate-700 dark:text-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none"
           value={request.method}
           onChange={e => setRequest({...request, method: e.target.value as any})}
         >
           {methods.map(m => <option key={m} value={m}>{m}</option>)}
         </select>
-        <Input 
-          className="font-mono text-sm" 
-          value={request.url}
-          onChange={e => handleUrlChange(e.target.value)}
-          placeholder="https://api.example.com/v1/..."
-        />
+        <div className="order-first sm:order-none w-full sm:w-auto sm:flex-1 min-w-0">
+          <Input 
+            className="font-mono text-sm" 
+            value={request.url}
+            onChange={e => handleUrlChange(e.target.value)}
+            placeholder="https://api.example.com/v1/..."
+          />
+        </div>
         <Button onClick={handleSend} disabled={response.loading} className="min-w-[100px]">
           {response.loading ? <Loader2 className="animate-spin" size={18} /> : <div className="flex items-center gap-2"><Send size={16} /> Send</div>}
         </Button>
@@ -377,7 +343,7 @@ export const HttpClient: React.FC = () => {
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab as any)}
-                className={`px-6 py-3 text-sm font-medium transition-colors ${
+                className={`px-3 sm:px-6 py-3 text-sm font-medium transition-colors ${
                   activeTab === tab 
                     ? 'text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 dark:border-indigo-400 bg-indigo-50/50 dark:bg-indigo-900/10' 
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
@@ -552,7 +518,7 @@ export const HttpClient: React.FC = () => {
           />
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setIsCurlModalOpen(false)}>Cancel</Button>
-            <Button onClick={() => parseCurl(curlInput)}>Import</Button>
+            <Button onClick={() => importCurl(curlInput)}>Import</Button>
           </div>
         </div>
       </Modal>

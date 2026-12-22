@@ -11,6 +11,7 @@ import { smartChatReply } from '../lib/services/llmService';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 const STYLES = [
   { id: 'professional', label: 'Professional (Chuyên nghiệp)', emoji: '👔' },
@@ -128,7 +129,7 @@ export const SmartChatReply: React.FC = () => {
   };
 
   const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
+    copyText(text);
     showToast(t('common.copiedToClipboard'));
   };
 
@@ -272,7 +273,7 @@ export const SmartChatReply: React.FC = () => {
                      className="group bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 transition-all shadow-sm hover:shadow-md cursor-pointer relative"
                      onClick={() => copyToClipboard(suggestion)}
                    >
-                     <div className="pr-8 text-slate-800 dark:text-slate-200 text-sm leading-relaxed">
+                     <div className="pr-8 break-words text-slate-800 dark:text-slate-200 text-sm leading-relaxed">
                        {suggestion}
                      </div>
                      <div className="absolute top-4 right-4 text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 transition-colors">

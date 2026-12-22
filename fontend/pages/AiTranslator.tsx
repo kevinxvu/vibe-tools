@@ -11,6 +11,7 @@ import { translateText } from '../lib/services/llmService';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 export const AiTranslator: React.FC = () => {
   const [inputText, setInputText] = useState('');
@@ -83,7 +84,7 @@ export const AiTranslator: React.FC = () => {
 
   const copyToClipboard = () => {
     if (!outputText) return;
-    navigator.clipboard.writeText(outputText);
+    copyText(outputText);
     showToast(t('common.copiedToClipboard'));
   };
 
@@ -107,7 +108,7 @@ export const AiTranslator: React.FC = () => {
           {/* Controls Card */}
           <Card className="p-4 flex flex-col gap-4">
             <div className="flex items-end gap-2">
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <label className="text-xs font-semibold text-slate-500 uppercase mb-1.5 block">{t('tools.aiTranslator.from')}</label>
                 <LanguageSelect value={sourceLang} onChange={setSourceLang} includeAuto />
               </div>
@@ -120,7 +121,7 @@ export const AiTranslator: React.FC = () => {
                 <ArrowRightLeft size={18} />
               </button>
 
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <label className="text-xs font-semibold text-slate-500 uppercase mb-1.5 block">{t('tools.aiTranslator.to')}</label>
                 <LanguageSelect value={targetLang} onChange={setTargetLang} />
               </div>

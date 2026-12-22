@@ -13,6 +13,7 @@ import (
 	// "github.com/kevinxvu/vibe-tools/internal/api/handler/auth"   // disabled - no database
 	// "github.com/kevinxvu/vibe-tools/internal/api/handler/country" // disabled - no database
 	"github.com/kevinxvu/vibe-tools/internal/api/handler/llm"
+	"github.com/kevinxvu/vibe-tools/internal/api/handler/markdown"
 	// "github.com/kevinxvu/vibe-tools/internal/api/handler/user"    // disabled - no database
 	"github.com/kevinxvu/vibe-tools/internal/di"
 	"github.com/labstack/echo/v4"
@@ -35,6 +36,8 @@ func RegisterRoutes(app *di.Application) {
 	// country.NewHTTP(app.CountrySvc, app.Auth, v1Router.Group("/countries")) // disabled - no database
 	llmV1Router := v1Router.Group("/llm", secure.VerifyHeader("X-App-Id", app.Config.AppID))
 	llm.NewHTTP(app.LLMSvc, app.Auth, llmV1Router)
+	markdownV1Router := v1Router.Group("/markdown", secure.VerifyHeader("X-App-Id", app.Config.AppID))
+	markdown.NewHTTP(app.Config.MarkdownAPIURL, app.Config.MarkdownAPIKey, markdownV1Router)
 
 	// Runtime frontend config is served by the backend so the embedded SPA can use the same environment as this service.
 	app.Server.GET("/runtime-config.js", runtimeConfig(app))
@@ -46,10 +49,8 @@ func RegisterRoutes(app *di.Application) {
 func runtimeConfig(app *di.Application) echo.HandlerFunc {
 	return func(c echo.Context) error {
 		config := map[string]string{
-			"API_BASE_URL":     app.Config.APIBaseURL,
-			"APP_ID":           app.Config.AppID,
-			"MARKDOWN_API_URL": app.Config.MarkdownAPIURL,
-			"MARKDOWN_API_KEY": app.Config.MarkdownAPIKey,
+			"API_BASE_URL": app.Config.APIBaseURL,
+			"APP_ID":       app.Config.AppID,
 		}
 
 		payload, err := json.Marshal(config)

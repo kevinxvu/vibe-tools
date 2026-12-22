@@ -13,6 +13,7 @@ import { chatToArticle } from '../lib/services/llmService';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 export const ChatToArticle: React.FC = () => {
   const [inputChat, setInputChat] = useState('');
@@ -106,7 +107,7 @@ export const ChatToArticle: React.FC = () => {
 
   const handleCopy = () => {
     if (!outputArticle) return;
-    navigator.clipboard.writeText(outputArticle);
+    copyText(outputArticle);
     showToast(t('common.copiedToClipboard'));
   };
 

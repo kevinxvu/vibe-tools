@@ -53,14 +53,14 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Input language (auto, vi, en, th, zh, ja, ko, fr, de, es)",
+                        "description": "Input language (auto, vi, en, th, zh, ja, ko, fr, de, es, ru)",
                         "name": "input_lang",
                         "in": "formData",
                         "required": true
                     },
                     {
                         "type": "string",
-                        "description": "Output language (vi, en, th, zh, ja, ko, fr, de, es)",
+                        "description": "Output language (vi, en, th, zh, ja, ko, fr, de, es, ru)",
                         "name": "output_lang",
                         "in": "formData",
                         "required": true
@@ -433,7 +433,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Target language (vi, en, th, zh, ja, ko)",
+                        "description": "Target language (vi, en, th, zh, ja, ko, fr, de, es, ru)",
                         "name": "target_lang",
                         "in": "formData"
                     },
@@ -1718,6 +1718,7 @@ const docTemplate = `{
                 "source_lang": {
                     "type": "string",
                     "enum": [
+                        "enum",
                         "auto",
                         "vi",
                         "en",
@@ -1727,12 +1728,14 @@ const docTemplate = `{
                         "ko",
                         "fr",
                         "de",
-                        "es"
+                        "es",
+                        "ru"
                     ]
                 },
                 "target_lang": {
                     "type": "string",
                     "enum": [
+                        "enum",
                         "vi",
                         "en",
                         "th",
@@ -1741,7 +1744,8 @@ const docTemplate = `{
                         "ko",
                         "fr",
                         "de",
-                        "es"
+                        "es",
+                        "ru"
                     ]
                 }
             }
@@ -1767,14 +1771,17 @@ const docTemplate = `{
                 "target_lang": {
                     "type": "string",
                     "enum": [
+                        "enum",
                         "en",
                         "vi",
                         "fr",
                         "de",
                         "es",
                         "ja",
+                        "th",
                         "ko",
-                        "zh"
+                        "zh",
+                        "ru"
                     ]
                 }
             }
@@ -1798,12 +1805,17 @@ const docTemplate = `{
                 "language": {
                     "type": "string",
                     "enum": [
+                        "enum",
                         "vi",
                         "en",
                         "th",
                         "zh",
                         "ja",
-                        "ko"
+                        "ko",
+                        "fr",
+                        "de",
+                        "es",
+                        "ru"
                     ]
                 },
                 "tone": {
@@ -1886,12 +1898,17 @@ const docTemplate = `{
                 "target_lang": {
                     "type": "string",
                     "enum": [
+                        "enum",
                         "vi",
                         "en",
                         "th",
                         "zh",
                         "ja",
-                        "ko"
+                        "ko",
+                        "fr",
+                        "de",
+                        "es",
+                        "ru"
                     ]
                 },
                 "text_input": {
@@ -1931,12 +1948,17 @@ const docTemplate = `{
                 "target_lang": {
                     "type": "string",
                     "enum": [
+                        "enum",
                         "vi",
                         "en",
                         "th",
                         "zh",
                         "ja",
-                        "ko"
+                        "ko",
+                        "fr",
+                        "de",
+                        "es",
+                        "ru"
                     ]
                 },
                 "text": {

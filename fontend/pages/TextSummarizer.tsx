@@ -12,6 +12,7 @@ import { summarizeText } from '../lib/services/llmService';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 const MODES = [
   { id: 'shortest', label: 'Shortest Possible (Ngắn nhất)', desc: 'Extreme compression while retaining core meaning.' },
@@ -74,7 +75,7 @@ export const TextSummarizer: React.FC = () => {
 
   const handleCopy = () => {
     if (!summary) return;
-    navigator.clipboard.writeText(summary);
+    copyText(summary);
     showToast(t('tools.textSummarizer.copyMarkdown'));
   };
 
@@ -160,8 +161,8 @@ export const TextSummarizer: React.FC = () => {
                 <Button size="sm" variant="ghost" onClick={() => setIsFullScreen(true)} disabled={!summary} className="gap-1 h-7 text-xs" title="Full Screen">
                   <Maximize2 size={14} />
                 </Button>
-                <Button size="sm" variant="ghost" onClick={handleCopy} disabled={!summary} className="gap-1 h-7 text-xs">
-                  <Copy size={14} /> {t('tools.textSummarizer.copyMarkdown')}
+                <Button size="sm" variant="ghost" onClick={handleCopy} disabled={!summary} className="gap-1 h-7 text-xs" title={t('tools.textSummarizer.copyMarkdown')}>
+                  <Copy size={14} /> <span className="hidden sm:inline">{t('tools.textSummarizer.copyMarkdown')}</span>
                 </Button>
               </div>
             </div>

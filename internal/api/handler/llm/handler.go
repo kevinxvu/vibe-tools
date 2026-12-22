@@ -65,8 +65,8 @@ func (h *HTTP) chatToArticle(c echo.Context) error {
 // @Tags			llm
 // @ID				llmAiTranscriber
 // @Param			file						formData	file	true	"Audio/video file to transcribe"
-// @Param			input_lang					formData	string	true	"Input language (auto, vi, en, th, zh, ja, ko, fr, de, es)"
-// @Param			output_lang					formData	string	true	"Output language (vi, en, th, zh, ja, ko, fr, de, es)"
+// @Param			input_lang					formData	string	true	"Input language (auto, vi, en, th, zh, ja, ko, fr, de, es, ru)"
+// @Param			output_lang					formData	string	true	"Output language (vi, en, th, zh, ja, ko, fr, de, es, ru)"
 // @Param			format						formData	string	true	"Output format (text, json, srt)"
 // @Success		200							{object}	llm.AiTranscriberResp
 // @Failure		400							{object}	SwaggErrDetailsResp
@@ -240,7 +240,7 @@ func (h *HTTP) ocr(c echo.Context) error {
 // @ID				llmSmartChatReply
 // @Param			request							body		llm.SmartChatReplyData	false	"SmartChatReplyData (JSON for text input)"
 // @Param			image							formData	file					false	"Chat screenshot (multipart)"
-// @Param			target_lang						formData	string					false	"Target language (vi, en, th, zh, ja, ko)"
+// @Param			target_lang						formData	string					false	"Target language (vi, en, th, zh, ja, ko, fr, de, es, ru)"
 // @Param			style							formData	string					false	"Reply style (professional, friendly, flirty, humorous, witty, mimic, empathetic, direct)"
 // @Success		200								{object}	llm.SmartChatReplyResp
 // @Failure		400								{object}	SwaggErrDetailsResp
@@ -276,6 +276,9 @@ func (h *HTTP) smartChatReply(c echo.Context) error {
 		}
 	}
 
+	if strings.TrimSpace(r.TextInput) == "" && len(r.Image) == 0 {
+		return apperr.NewHTTPValidationError("Either text_input or image is required")
+	}
 	if err := c.Validate(r); err != nil {
 		return err
 	}

@@ -10,6 +10,7 @@ import { MarkdownRenderer } from '../components/MarkdownRenderer';
 import { generateMermaid, MermaidDiagramType } from '../lib/services/llmService';
 import { useToast } from '../context/ToastContext';
 import { useToolState } from '../lib/useToolState';
+import { copyText } from '../lib/clipboard';
 
 const DEFAULT_MERMAID = `flowchart TD
     A[Describe your diagram] --> B[Generate with AI]
@@ -87,7 +88,7 @@ export const MermaidGenerator: React.FC = () => {
 
   const handleCopy = async () => {
     if (!source.trim()) return;
-    await navigator.clipboard.writeText(source);
+    await copyText(source);
     showToast(t('tools.mermaidGenerator.copied'));
   };
 
