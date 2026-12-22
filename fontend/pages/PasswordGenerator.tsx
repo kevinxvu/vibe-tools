@@ -5,6 +5,7 @@ import { Lock, RefreshCw, Copy, Settings, Plus, Minus } from 'lucide-react';
 import { Button, Card, Badge } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { copyText } from '../lib/clipboard';
+import { AMBIGUOUS, generatePassword as createPassword } from '../lib/password';
 
 export const PasswordGenerator: React.FC = () => {
   const [password, setPassword] = useState('');
@@ -23,39 +24,19 @@ export const PasswordGenerator: React.FC = () => {
     upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
     lower: 'abcdefghijklmnopqrstuvwxyz',
     numbers: '0123456789',
-    symbols: '!@#$%^&*()_+~`|}{[]:;?><,./-=',
-    ambiguous: 'Il1O0o'
+    symbols: '!@#$%^&*()_+~`|}{[]:;?><,./-='
   };
 
   const generatePassword = () => {
-    let charset = '';
-    if (useUpper) charset += CHAR_SETS.upper;
-    if (useLower) charset += CHAR_SETS.lower;
-    if (useNumbers) charset += CHAR_SETS.numbers;
-    if (useSymbols) charset += CHAR_SETS.symbols;
-
-    if (excludeAmbiguous) {
-      // Remove ambiguous characters from the built charset
-      for (const char of CHAR_SETS.ambiguous) {
-        charset = charset.split(char).join('');
-      }
-    }
-
-    if (!charset) {
-      setPassword('');
-      setStrength(0);
-      return;
-    }
-
-    // Use crypto.getRandomValues for better security
-    const array = new Uint32Array(length);
-    crypto.getRandomValues(array);
-    
-    let newPassword = '';
-    for (let i = 0; i < length; i++) {
-      newPassword += charset[array[i] % charset.length];
-    }
-
+    const sets = [
+      useUpper && CHAR_SETS.upper,
+      useLower && CHAR_SETS.lower,
+      useNumbers && CHAR_SETS.numbers,
+      useSymbols && CHAR_SETS.symbols,
+    ]
+      .filter((set): set is string => !!set)
+      .map(set => (excludeAmbiguous ? [...set].filter(char => !AMBIGUOUS.includes(char)).join('') : set));
+    const newPassword = createPassword(length, sets);
     setPassword(newPassword);
     calculateStrength(newPassword);
   };

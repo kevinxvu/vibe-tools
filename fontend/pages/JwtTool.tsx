@@ -8,7 +8,7 @@ import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
 import { copyText } from '../lib/clipboard';
 import { formatJson } from '../lib/json';
-import CryptoJS from 'crypto-js';
+import { getValidity, isSupportedAlgorithm, JWT_ALGORITHMS, relativeTime, signJwt } from '../lib/jwt';
 
 type Mode = 'decoder' | 'encoder';
 
@@ -87,19 +87,10 @@ const collectTimestampFields = (value: unknown, path = ''): TimestampField[] => 
 
 const formatClientDateTime = (date: Date) => date.toString();
 
-// crypto-js rather than Web Crypto, which is unavailable on plain-HTTP deployments
-const signHmacSha256 = (key: string, data: string): string => {
-  if (!key) throw new Error('Secret is required');
-  return CryptoJS.enc.Base64.stringify(CryptoJS.HmacSHA256(data, key))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-};
-
 export const JwtTool: React.FC = () => {
   const [mode, setMode] = useState<Mode>('decoder');
   const { showToast } = useToast();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   // --- Decoder State ---
   const [encodedToken, setEncodedToken] = useState('');
@@ -107,7 +98,9 @@ export const JwtTool: React.FC = () => {
   const [decodedPayload, setDecodedPayload] = useState('');
   const [decodedPayloadData, setDecodedPayloadData] = useState<unknown | null>(null);
   const [decodeSecret, setDecodeSecret] = useState('');
-  const [decodeStatus, setDecodeStatus] = useState<'valid' | 'invalid' | 'unknown'>('unknown');
+  const [decodeStatus, setDecodeStatus] = useState<'valid' | 'invalid' | 'unknown' | 'unsupported'>('unknown');
+  const [decodedAlg, setDecodedAlg] = useState('');
+  const [now, setNow] = useState(Date.now());
   const [isFormatValid, setIsFormatValid] = useState(false);
 
   // --- Encoder State ---
@@ -146,6 +139,7 @@ export const JwtTool: React.FC = () => {
       setDecodedHeader('');
       setDecodedPayload('');
       setDecodedPayloadData(null);
+      setDecodedAlg('');
       setIsFormatValid(false);
       setDecodeStatus('unknown');
       return;
@@ -163,28 +157,31 @@ export const JwtTool: React.FC = () => {
       setDecodedPayloadData(JSON.parse(payload));
       setIsFormatValid(true);
 
-      verifySignature(parts[0], parts[1], parts[2], decodeSecret);
+      const { alg } = JSON.parse(header);
+      setDecodedAlg(String(alg ?? ''));
+      verifySignature(alg, parts[0], parts[1], parts[2], decodeSecret);
     } catch (e) {
       setDecodedHeader('');
       setDecodedPayload('');
       setDecodedPayloadData(null);
+      setDecodedAlg('');
       setIsFormatValid(false);
       setDecodeStatus('invalid');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [encodedToken, decodeSecret]);
 
-  const verifySignature = (head: string, pay: string, sig: string, secret: string) => {
+  const verifySignature = (alg: unknown, head: string, pay: string, sig: string, secret: string) => {
+    if (!isSupportedAlgorithm(alg)) {
+      setDecodeStatus('unsupported');
+      return;
+    }
     if (!secret) {
       setDecodeStatus('unknown');
       return;
     }
-    try {
-      const computedSig = signHmacSha256(secret, `${head}.${pay}`);
-      setDecodeStatus(computedSig === sig ? 'valid' : 'invalid');
-    } catch (e) {
-      setDecodeStatus('invalid');
-    }
+    const computedSig = signJwt(alg, secret, `${head}.${pay}`);
+    setDecodeStatus(computedSig === sig ? 'valid' : 'invalid');
   };
 
   // --- Encoder Logic ---
@@ -193,20 +190,43 @@ export const JwtTool: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [headerInput, payloadInput, encodeSecret]);
 
+  const headerAlg = useMemo(() => {
+    try {
+      return JSON.parse(headerInput)?.alg as unknown;
+    } catch {
+      return undefined;
+    }
+  }, [headerInput]);
+
   const generateJwt = () => {
     try {
+      if (!encodeSecret || !isSupportedAlgorithm(headerAlg)) throw new Error('Secret and a supported algorithm are required');
       // Minify before encoding; throws if the JSON is invalid
       const encHeader = base64UrlEncode(formatJson(headerInput));
       const encPayload = base64UrlEncode(formatJson(payloadInput));
-      
-      const signature = signHmacSha256(encodeSecret, `${encHeader}.${encPayload}`);
-      
-      setGeneratedToken(`${encHeader}.${encPayload}.${signature}`);
+      setGeneratedToken(`${encHeader}.${encPayload}.${signJwt(headerAlg, encodeSecret, `${encHeader}.${encPayload}`)}`);
     } catch (e) {
-      // If JSON is invalid, don't generate
       setGeneratedToken('');
     }
   };
+
+  const handleAlgorithmChange = (alg: string) => {
+    try {
+      setHeaderInput(JSON.stringify({ ...JSON.parse(headerInput), alg }, null, 2));
+    } catch {
+      setHeaderInput(JSON.stringify({ alg, typ: 'JWT' }, null, 2));
+    }
+  };
+
+  // --- Expiry ---
+  const validity = getValidity(decodedPayloadData, now);
+  const hasValidity = validity !== null;
+  useEffect(() => {
+    if (!hasValidity) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [hasValidity]);
 
   const copyToClipboard = (text: string) => {
     if (!text) return;
@@ -279,6 +299,18 @@ export const JwtTool: React.FC = () => {
                   {decodeStatus === 'invalid' && <span className="flex items-center gap-1 ml-auto"><AlertCircle size={12}/> {t('tools.jwtTool.signatureInvalid')}</span>}
                 </div>
 
+                {validity && (
+                  <div className={`px-4 py-2 border-b border-slate-100 dark:border-slate-800 text-xs font-medium ${
+                    validity.status === 'active'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : validity.status === 'expired'
+                        ? 'text-red-600 dark:text-red-400'
+                        : 'text-amber-600 dark:text-amber-400'
+                  }`}>
+                    {t(`tools.jwtTool.${validity.status}`, { time: relativeTime(validity.seconds, i18n.language) })}
+                  </div>
+                )}
+
                 <CodeEditor 
                   value={encodedToken} 
                   onChange={setEncodedToken}
@@ -342,7 +374,7 @@ export const JwtTool: React.FC = () => {
 
               {/* Signature Verification */}
               <Card className="p-4 border-l-4 border-l-indigo-500">
-                <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">{t('tools.jwtTool.verifySignature')}</h3>
+                <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 mb-2">{t('tools.jwtTool.verifySignature', { alg: isSupportedAlgorithm(decodedAlg) ? decodedAlg : JWT_ALGORITHMS.join(' / ') })}</h3>
                 <div className="flex gap-2">
                    <Input 
                      placeholder="Enter secret to verify..." 
@@ -351,7 +383,10 @@ export const JwtTool: React.FC = () => {
                      className="font-mono text-sm"
                    />
                 </div>
-                {decodeStatus !== 'unknown' && (
+                {decodeStatus === 'unsupported' && (
+                  <p className="mt-2 text-xs font-medium text-amber-600 dark:text-amber-400">{t('tools.jwtTool.unsupportedAlg', { alg: decodedAlg || '?', supported: JWT_ALGORITHMS.join(', ') })}</p>
+                )}
+                {(decodeStatus === 'valid' || decodeStatus === 'invalid') && (
                   <div className={`mt-2 text-xs font-medium flex items-center gap-1 ${decodeStatus === 'valid' ? 'text-emerald-500' : 'text-red-500'}`}>
                     {decodeStatus === 'valid' ? <Check size={14} /> : <AlertCircle size={14} />}
                     {decodeStatus === 'valid' ? t('tools.jwtTool.signatureVerified') : t('tools.jwtTool.invalidSignature')}
@@ -377,7 +412,18 @@ export const JwtTool: React.FC = () => {
                  <CodeEditor value={payloadInput} onChange={setPayloadInput} />
                </Card>
                <Card className="p-4">
-                  <label className="text-xs font-semibold text-slate-500 uppercase mb-1 block">Secret (HMAC SHA256)</label>
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <label className="text-xs font-semibold text-slate-500 uppercase">Secret</label>
+                    <select
+                      aria-label={t('tools.jwtTool.algorithm')}
+                      className="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-xs text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-indigo-500"
+                      value={isSupportedAlgorithm(headerAlg) ? headerAlg : ''}
+                      onChange={e => handleAlgorithmChange(e.target.value)}
+                    >
+                      {!isSupportedAlgorithm(headerAlg) && <option value="" disabled>—</option>}
+                      {JWT_ALGORITHMS.map(alg => <option key={alg} value={alg}>{alg}</option>)}
+                    </select>
+                  </div>
                   <Input 
                      value={encodeSecret} 
                      onChange={e => setEncodeSecret(e.target.value)}
@@ -402,7 +448,7 @@ export const JwtTool: React.FC = () => {
                      ) : (
                         <div className="h-full flex flex-col items-center justify-center text-slate-400 opacity-60">
                            <ShieldCheck size={48} className="mb-4 opacity-20" />
-                           <p>{t('tools.jwtTool.fixJson')}</p>
+                           <p className="px-4 text-center">{t('tools.jwtTool.fixJson')}</p>
                         </div>
                      )}
                   </div>

@@ -88,7 +88,7 @@ export const AiTranscriber: React.FC = () => {
         input_lang: inputLang,
         output_lang: outputLang,
         format: format as TranscribeFormat,
-      });
+      }, setResult);
 
       setResult(content);
       showToast(t('tools.aiTranscriber.successToast'), 'success');
@@ -224,7 +224,7 @@ export const AiTranscriber: React.FC = () => {
           <Card className="min-h-[260px] h-[320px] lg:h-full flex flex-col p-0 overflow-hidden border-2 border-indigo-100 dark:border-slate-700 bg-white dark:bg-slate-900">
             <div className="bg-slate-50 dark:bg-slate-800/50 px-3 sm:px-4 py-2 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
               <span className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                Result {result && <Badge color="green">{t('tools.aiTranscriber.done')}</Badge>}
+                Result {result && !loading && <Badge color="green">{t('tools.aiTranscriber.done')}</Badge>}
               </span>
               <div className="flex gap-2">
                 <Button variant="ghost" size="sm" onClick={handleDownload} disabled={!result} className="gap-1 h-8 text-xs">
@@ -237,7 +237,7 @@ export const AiTranscriber: React.FC = () => {
             </div>
 
             <div className="flex-1 overflow-hidden relative">
-              {loading && (
+              {loading && !result && (
                 <div className="absolute inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-10 flex flex-col items-center justify-center">
                   <Loader2 className="animate-spin text-indigo-500 mb-2" size={32} />
                   <p className="text-slate-500 text-sm animate-pulse">{t('tools.aiTranscriber.processing')}</p>

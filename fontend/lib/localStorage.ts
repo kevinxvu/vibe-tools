@@ -108,8 +108,11 @@ export const purgeSavedSecrets = (): void => {
   }
 };
 
-const SENSITIVE_HEADER = /authorization|cookie|token|secret|password|api-?key/i;
+const SENSITIVE_NAME = /authorization|cookie|token|secret|passw|pwd|signature|(api|access|private)[-_]?key/i;
+
+/** Whether a header, parameter or field name suggests a credential. */
+export const isSensitiveName = (name: string) => SENSITIVE_NAME.test(name);
 
 /** Blanks the values of credential headers so only their names are persisted. */
 export const redactHeaders = (headers: { key: string; value: string }[]) =>
-  headers.map(h => (SENSITIVE_HEADER.test(h.key) ? { ...h, value: '' } : h));
+  headers.map(h => (isSensitiveName(h.key) ? { ...h, value: '' } : h));

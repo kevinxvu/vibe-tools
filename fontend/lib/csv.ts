@@ -260,7 +260,7 @@ export const decodeCsv = (buffer: ArrayBuffer): string => {
   return text;
 };
 
-export const toCsv = (columns: Column[], rows: string[][], delimiter: string): string => {
+export const toCsv = (columns: Pick<Column, 'name'>[], rows: string[][], delimiter: string): string => {
   const quote = (value: string) =>
     value.includes(delimiter) || /["\r\n]|^\s|\s$/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
   return [columns.map(column => column.name), ...rows].map(row => row.map(quote).join(delimiter)).join('\r\n');

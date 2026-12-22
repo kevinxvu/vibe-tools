@@ -19,6 +19,7 @@ export const ChatToArticle: React.FC = () => {
   const [inputChat, setInputChat] = useState('');
   const [outputArticle, setOutputArticle] = useState('');
   const [loading, setLoading] = useState(false);
+  const [streaming, setStreaming] = useState(false); // The first text of the new article has arrived
   const [activeTab, setActiveTab] = useState<'write' | 'preview'>('write');
   const [targetLang, setTargetLang] = useState('vi');
   const [isFullScreen, setIsFullScreen] = useState(false);
@@ -85,12 +86,17 @@ export const ChatToArticle: React.FC = () => {
     if (!inputChat.trim()) return;
 
     setLoading(true);
-    setActiveTab('write');
+    setStreaming(false);
 
     try {
       const text = await chatToArticle({
         chat_log: inputChat,
         target_lang: targetLang,
+      }, partial => {
+        if (!partial) return;
+        setStreaming(true);
+        setActiveTab('preview');
+        setOutputArticle(partial);
       });
 
       setOutputArticle(text);
@@ -213,7 +219,7 @@ export const ChatToArticle: React.FC = () => {
             </div>
 
             <div className="flex-1 overflow-hidden relative">
-              {loading && (
+              {loading && !streaming && (
                 <div className="absolute inset-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm z-10 flex flex-col items-center justify-center">
                   <Loader2 className="animate-spin text-indigo-500 mb-2" size={32} />
                   <p className="text-slate-500 text-sm animate-pulse">{t('tools.chatToArticle.analyzing')}</p>
@@ -231,11 +237,12 @@ export const ChatToArticle: React.FC = () => {
                 activeTab === 'write' ? (
                   <CodeEditor 
                     value={outputArticle} 
-                    onChange={setOutputArticle} 
+                    onChange={setOutputArticle}
+                    readOnly={loading} 
                     className="border-0"
                   />
                 ) : (
-                  <MarkdownRenderer className="p-6 h-full">{outputArticle}</MarkdownRenderer>
+                  <MarkdownRenderer className="p-6 h-full" streaming={loading}>{outputArticle}</MarkdownRenderer>
                 )
               )}
             </div>
@@ -261,7 +268,7 @@ export const ChatToArticle: React.FC = () => {
             </div>
           </div>
           <div className="flex-1 overflow-auto p-8 max-w-5xl mx-auto w-full">
-            <MarkdownRenderer>{outputArticle}</MarkdownRenderer>
+            <MarkdownRenderer streaming={loading}>{outputArticle}</MarkdownRenderer>
           </div>
         </div>
       )}

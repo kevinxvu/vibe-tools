@@ -31,7 +31,9 @@
     "preview": "Preview",
     "loading": "Loading...",
     "fileSaved": "File saved successfully",
-    "failedToSaveFile": "Failed to save file"
+    "failedToSaveFile": "Failed to save file",
+    "loadFailed": "This page could not be loaded. The app may have been updated.",
+    "reload": "Reload"
   },
   "auth": {
     "welcomeBack": "Welcome Back",
@@ -232,7 +234,18 @@
       "fileSaved": "File saved successfully",
       "loadedFile": "Loaded {{filename}}",
       "code": "Code",
-      "tree": "Tree"
+      "tree": "Tree",
+      "csvToJson": "CSV → JSON",
+      "csvConverted": "Converted CSV to JSON",
+      "csvInvalid": "The input does not look like CSV with a header row and at least two columns",
+      "csvUnavailable": "Only an object or a list of objects can be shown as CSV",
+      "csvCopied": "CSV copied to clipboard",
+      "search": "Search keys and values...",
+      "noMatches": "No matches",
+      "previousMatch": "Previous match",
+      "nextMatch": "Next match",
+      "copyPath": "Copy path",
+      "pathCopied": "Copied {{path}}"
     },
     "httpClient": {
       "pageTitle": "HTTP Client",
@@ -262,11 +275,20 @@
       "noParams": "No query parameters. Add one or type in the URL.",
       "requestFailed": "Request Failed",
       "corsHint": "This may be caused by a CORS policy on the server. Try from a backend or allow cross-origin requests.",
-      "waitingForInput": "Send a request to see the response here."
+      "waitingForInput": "Send a request to see the response here.",
+      "history": "History",
+      "noHistory": "No requests yet",
+      "clearHistory": "Clear history",
+      "historyNote": "Saved in this browser without passwords, tokens or keys.",
+      "failed": "Failed",
+      "emptyBody": "The response has no body",
+      "noHeaders": "No readable headers",
+      "headersNote": "Browsers hide headers of other sites unless the server lists them in Access-Control-Expose-Headers.",
+      "copyResponse": "Copy response"
     },
     "jwtTool": {
       "pageTitle": "JWT Decoder / Encoder",
-      "pageDescription": "Decode, verify, and generate JSON Web Tokens using HS256 algorithm.",
+      "pageDescription": "Decode, verify and generate JSON Web Tokens signed with HS256, HS384 or HS512.",
       "decoder": "Decoder",
       "encoder": "Encoder",
       "encodedToken": "Encoded Token",
@@ -277,7 +299,7 @@
       "signatureInvalid": "Signature Invalid",
       "header": "Header",
       "payload": "Payload",
-      "verifySignature": "Verify Signature (HS256)",
+      "verifySignature": "Verify Signature ({{alg}})",
       "enterSecretToVerify": "Enter secret to verify...",
       "generateToken": "Generate Token",
       "generatedToken": "Generated Token",
@@ -288,7 +310,12 @@
       "validFormat": "Valid JWT Format",
       "invalidFormat": "Invalid JWT Format",
       "invalidSignature": "Signature Invalid",
-      "fixJson": "Fix invalid JSON to generate token"
+      "fixJson": "Fix the JSON, or choose HS256, HS384 or HS512 and enter a secret, to generate a token",
+      "unsupportedAlg": "Cannot verify {{alg}} signatures. Supported: {{supported}}.",
+      "algorithm": "Algorithm",
+      "active": "Valid, expires {{time}}",
+      "expired": "Expired {{time}}",
+      "notYetValid": "Not valid yet, starts {{time}}"
     },
     "base64Converter": {
       "pageTitle": "Base64 Converter",
@@ -362,11 +389,18 @@
       "nanoseconds": "Nanoseconds",
       "convert": "Convert",
       "isoFormat": "Accepts ISO 8601 / RFC 3339 formats",
-      "copiedToClipboard": "Copied to clipboard"
+      "copiedToClipboard": "Copied to clipboard",
+      "microseconds": "Microseconds",
+      "unit": "Unit",
+      "auto": "Auto detect",
+      "detected": "Detected: {{unit}}",
+      "localTime": "Local time ({{zone}})",
+      "invalid": "Invalid value",
+      "resultHint": "The result appears here"
     },
     "stringHash": {
       "pageTitle": "String Hash & Crypto",
-      "pageDescription": "Generate cryptographic hashes (MD5, SHA, Keccak) and encodings from string input.",
+      "pageDescription": "Hash text or files (MD5, SHA, Keccak), with optional HMAC, and encode text.",
       "inputText": "Input Text",
       "placeholder": "Type text to hash...",
       "computedHashes": "Computed Hashes",
@@ -380,7 +414,13 @@
       "sha1": "SHA-1",
       "sha256": "SHA-256",
       "sha512": "SHA-512",
-      "sha3": "SHA-3 (Keccak)"
+      "sha3": "SHA-3 (Keccak)",
+      "chooseFile": "File",
+      "backToText": "Back to text",
+      "useHmac": "HMAC (hash with a secret key)",
+      "hmacKey": "Secret key (not saved)",
+      "waiting": "Waiting for input...",
+      "enterKey": "Enter the HMAC key"
     },
     "urlConverter": {
       "pageTitle": "URL Encoder / Decoder",

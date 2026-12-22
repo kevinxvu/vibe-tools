@@ -1,18 +1,28 @@
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useDeferredValue } from 'react';
 import { useTranslation } from 'react-i18next';
 import { 
   Code2, AlignLeft, Minimize2, Trash2, AlertTriangle, 
-  ChevronRight, ChevronDown, Copy, Upload, Save
+  ChevronRight, ChevronDown, ChevronUp, Copy, Link2, Search, Table2, Upload, Save
 } from 'lucide-react';
 import { Button, Card, Badge } from '../components/UI';
 import { useToast } from '../context/ToastContext';
 import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
 import { copyText } from '../lib/clipboard';
-import { formatJson, parseJsonExact, RawNumber } from '../lib/json';
+import { childPath, csvToJson, formatJson, jsonToCsv, parseJsonExact, RawNumber, searchJson } from '../lib/json';
+import { searchKey } from '../lib/csv';
 
-type ViewMode = 'code' | 'tree';
+type ViewMode = 'code' | 'tree' | 'csv';
+
+interface TreeSearch {
+  query: string;
+  /** Path of the selected match and of the nodes to open to see it. */
+  current: string;
+  ancestors: Set<string>;
+  onCopyPath: (path: string) => void;
+  copyLabel: string;
+}
 
 const stripJsonComments = (json: string): string => {
   let result = '';
@@ -84,77 +94,98 @@ const stripJsonComments = (json: string): string => {
 const INDENT = '  ';
 
 // --- Tree View Components ---
-const JsonValue: React.FC<{ value: any }> = ({ value }) => {
-  if (value instanceof RawNumber) return <span className="text-blue-600 dark:text-blue-400">{value.source}</span>;
-  if (value === null) return <span className="text-red-500">null</span>;
-  if (typeof value === 'boolean') return <span className="text-purple-600 dark:text-purple-400">{value.toString()}</span>;
-  if (typeof value === 'number') return <span className="text-blue-600 dark:text-blue-400">{value}</span>;
-  if (typeof value === 'string') return <span className="text-green-600 dark:text-green-400">"{value}"</span>;
-  return <span className="text-slate-500">unknown</span>;
+/** Marks the part of the text that matches the search. */
+const Highlight: React.FC<{ text: string; query: string }> = ({ text, query }) => {
+  const needle = searchKey(query.trim());
+  // Positions only line up if removing accents keeps the length
+  const start = needle && searchKey(text).length === text.length ? searchKey(text).indexOf(needle) : -1;
+  if (start < 0) return <>{text}</>;
+  const end = start + needle.length;
+  return <>{text.slice(0, start)}<mark className="bg-yellow-200 dark:bg-yellow-600/60 text-inherit rounded-sm">{text.slice(start, end)}</mark>{text.slice(end)}</>;
 };
 
-const JsonNode: React.FC<{ name?: string, value: any, isLast?: boolean, depth?: number }> = ({ name, value, isLast = true, depth = 0 }) => {
+const JsonValue: React.FC<{ value: any; query: string }> = ({ value, query }) => {
+  if (value === null) return <span className="text-red-500"><Highlight text="null" query={query} /></span>;
+  const isString = typeof value === 'string';
+  const color = isString
+    ? 'text-green-600 dark:text-green-400'
+    : typeof value === 'boolean'
+      ? 'text-purple-600 dark:text-purple-400'
+      : 'text-blue-600 dark:text-blue-400';
+  const text = value instanceof RawNumber ? value.source : String(value);
+  return <span className={`${color} break-all`}>{isString && '"'}<Highlight text={text} query={query} />{isString && '"'}</span>;
+};
+
+const JsonNode: React.FC<{ name?: string, value: any, path?: string, search: TreeSearch, isLast?: boolean, depth?: number }> = ({ name, value, path = '$', search, isLast = true, depth = 0 }) => {
   const [expanded, setExpanded] = useState(depth < 2); // Auto expand top 2 levels
+  const rowRef = useRef<HTMLDivElement>(null);
+  const isCurrent = search.current === path;
+  const leadsToMatch = search.ancestors.has(path);
+
+  useEffect(() => {
+    if (leadsToMatch) setExpanded(true);
+  }, [leadsToMatch]);
+
+  useEffect(() => {
+    if (isCurrent) rowRef.current?.scrollIntoView({ block: 'center' });
+  }, [isCurrent]);
+
   const isObject = typeof value === 'object' && value !== null && !(value instanceof RawNumber);
   const isArray = Array.isArray(value);
-  const isEmpty = isObject && Object.keys(value).length === 0;
-
-  if (!isObject) {
-    return (
-      <div className="font-mono text-sm leading-6 hover:bg-slate-100 dark:hover:bg-slate-800/50 px-1 rounded">
-        <span style={{ paddingLeft: `${depth * 1.25}rem` }}>
-          {name && <span className="text-slate-700 dark:text-slate-300 mr-1">"{name}":</span>}
-          <JsonValue value={value} />
-          {!isLast && <span className="text-slate-500">,</span>}
-        </span>
-      </div>
-    );
-  }
-
-  const keys = Object.keys(value);
+  const keys = isObject ? Object.keys(value) : [];
+  const isEmpty = keys.length === 0;
+  const isOpen = isObject && expanded && !isEmpty;
   const brackets = isArray ? ['[', ']'] : ['{', '}'];
 
   return (
     <div className="font-mono text-sm leading-6">
-      <div 
-        className="flex items-center hover:bg-slate-100 dark:hover:bg-slate-800/50 px-1 rounded cursor-pointer select-none"
+      <div
+        ref={rowRef}
+        className={`group flex items-start px-1 rounded ${isCurrent ? 'bg-indigo-100 dark:bg-indigo-900/40' : 'hover:bg-slate-100 dark:hover:bg-slate-800/50'} ${isObject ? 'cursor-pointer select-none' : ''}`}
         style={{ paddingLeft: `${depth * 1.25}rem` }}
-        onClick={() => !isEmpty && setExpanded(!expanded)}
+        onClick={() => isObject && !isEmpty && setExpanded(!expanded)}
       >
-        {isEmpty ? (
-          <span className="w-4 h-4 mr-1"></span>
-        ) : (
-          <span className="text-slate-400 mr-1">
-            {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          </span>
-        )}
-        
-        <span className="text-slate-700 dark:text-slate-300">
-          {name && <span className="mr-1">"{name}":</span>}
-          <span className="text-slate-500">{brackets[0]}</span>
-          {!expanded && !isEmpty && <span className="text-slate-400 mx-1">...</span>}
-          {isEmpty && <span className="text-slate-500">{brackets[1]}</span>}
-          {!expanded && !isEmpty && <span className="text-slate-500">{brackets[1]}</span>}
-          {!isLast && !expanded && <span className="text-slate-500">,</span>}
-          {isArray && !expanded && <span className="text-slate-400 text-xs ml-2">items: {keys.length}</span>}
+        <span className="w-4 h-6 mr-1 shrink-0 flex items-center text-slate-400">
+          {isObject && !isEmpty && (expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />)}
         </span>
+        <span className="text-slate-700 dark:text-slate-300 min-w-0">
+          {name !== undefined && <span className="mr-1">"<Highlight text={name} query={search.query} />":</span>}
+          {isObject ? (
+            <span className="text-slate-500">
+              {brackets[0]}
+              {!isOpen && !isEmpty && <span className="text-slate-400 mx-1">...</span>}
+              {!isOpen && brackets[1]}
+            </span>
+          ) : (
+            <JsonValue value={value} query={search.query} />
+          )}
+          {!isLast && !isOpen && <span className="text-slate-500">,</span>}
+          {isArray && !isOpen && !isEmpty && <span className="text-slate-400 text-xs ml-2">items: {keys.length}</span>}
+        </span>
+        <button
+          onClick={e => { e.stopPropagation(); search.onCopyPath(path); }}
+          className="ml-2 h-6 px-1 shrink-0 text-slate-400 hover:text-indigo-500 sm:opacity-0 group-hover:opacity-100 focus:opacity-100"
+          title={`${search.copyLabel}: ${path}`}
+          aria-label={`${search.copyLabel}: ${path}`}
+        >
+          <Link2 size={14} />
+        </button>
       </div>
 
-      {expanded && !isEmpty && (
+      {isOpen && (
         <>
           {keys.map((key, index) => (
-            <JsonNode 
-              key={key} 
-              name={isArray ? undefined : key} 
-              value={value[key as keyof typeof value]} 
+            <JsonNode
+              key={key}
+              name={isArray ? undefined : key}
+              value={value[key]}
+              path={childPath(path, key, isArray)}
+              search={search}
               isLast={index === keys.length - 1}
               depth={depth + 1}
             />
           ))}
-          <div 
-            className="hover:bg-slate-100 dark:hover:bg-slate-800/50 px-1 rounded"
-            style={{ paddingLeft: `${depth * 1.25}rem` }}
-          >
+          <div className="px-1" style={{ paddingLeft: `${depth * 1.25}rem` }}>
             <span className="text-slate-500 ml-5">{brackets[1]}</span>
             {!isLast && <span className="text-slate-500">,</span>}
           </div>
@@ -222,6 +253,40 @@ export const JsonFormatter: React.FC = () => {
   }, [input]);
   const isValid = formattedJson !== '';
 
+  // --- CSV ---
+  const csv = useMemo(() => (viewMode === 'csv' && parsedData ? jsonToCsv(parsedData) : null), [viewMode, parsedData]);
+
+  const convertCsv = (text: string): boolean => {
+    const json = csvToJson(text);
+    if (json) setInput(json);
+    showToast(t(json ? 'tools.jsonFormatter.csvConverted' : 'tools.jsonFormatter.csvInvalid'), json ? 'success' : 'error');
+    return !!json;
+  };
+
+  // --- Tree search ---
+  const [query, setQuery] = useState('');
+  const [matchIndex, setMatchIndex] = useState(0);
+  const deferredQuery = useDeferredValue(query);
+  const matches = useMemo(
+    () => (viewMode === 'tree' && parsedData !== null ? searchJson(parsedData, deferredQuery) : []),
+    [viewMode, parsedData, deferredQuery]
+  );
+  useEffect(() => setMatchIndex(0), [matches]);
+
+  const match = matches[matchIndex];
+  const search = useMemo<TreeSearch>(() => ({
+    query: deferredQuery,
+    current: match?.path ?? '',
+    ancestors: new Set(match?.ancestors),
+    onCopyPath: path => {
+      copyText(path);
+      showToast(t('tools.jsonFormatter.pathCopied', { path }));
+    },
+    copyLabel: t('tools.jsonFormatter.copyPath'),
+  }), [deferredQuery, match, showToast, t]);
+  const moveMatch = (step: number) =>
+    matches.length && setMatchIndex((matchIndex + step + matches.length) % matches.length);
+
   const handleFormat = () => {
     if (isValid) {
       setInput(formatJson(stripJsonComments(input), INDENT));
@@ -243,7 +308,11 @@ export const JsonFormatter: React.FC = () => {
   };
 
   const handleCopy = () => {
-    if (input) {
+    if (viewMode === 'csv') {
+      if (!csv) return;
+      copyText(csv);
+      showToast(t('tools.jsonFormatter.csvCopied'));
+    } else if (input) {
       copyText(input);
       showToast(t('tools.jsonFormatter.jsonCopied'));
     }
@@ -256,6 +325,10 @@ export const JsonFormatter: React.FC = () => {
     const reader = new FileReader();
     reader.onload = (ev) => {
       const text = ev.target?.result as string;
+      if (/\.(csv|tsv)$/i.test(file.name)) {
+        if (convertCsv(text)) setFileName(file.name.replace(/\.\w+$/, '.json'));
+        return;
+      }
       setInput(text);
       setFileName(file.name);
       showToast(t('tools.jsonFormatter.loadedFile', { filename: file.name }));
@@ -268,12 +341,12 @@ export const JsonFormatter: React.FC = () => {
     if (!input) return;
     try {
       // Use parsed data to stringify if valid, otherwise use raw input
-      const content = isValid ? formattedJson : input;
-      const blob = new Blob([content], { type: 'application/json' });
+      const content = csv ? `\uFEFF${csv}` : isValid ? formattedJson : input; // The mark tells Excel it is UTF-8
+      const blob = new Blob([content], { type: csv ? 'text/csv' : 'application/json' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = fileName;
+      link.download = csv ? fileName.replace(/(\.\w+)?$/, '.csv') : fileName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -294,7 +367,10 @@ export const JsonFormatter: React.FC = () => {
           </h1>
           <p className="text-sm text-slate-500">{t('tools.jsonFormatter.pageDescription')}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+           <Button variant="secondary" size="sm" onClick={() => convertCsv(input)} disabled={!input || !error} className="gap-2">
+             <Table2 size={16} /> {t('tools.jsonFormatter.csvToJson')}
+           </Button>
            <Button variant="secondary" size="sm" onClick={handleFormat} disabled={!!error || !input} className="gap-2">
              <AlignLeft size={16} /> {t('tools.jsonFormatter.beautify')}
            </Button>
@@ -322,7 +398,7 @@ export const JsonFormatter: React.FC = () => {
                   type="file" 
                   ref={fileInputRef} 
                   className="hidden" 
-                  accept=".json,.txt"
+                  accept=".json,.txt,.csv,.tsv"
                   onChange={handleFileUpload} 
                 />
                 <button onClick={() => fileInputRef.current?.click()} className="text-slate-400 hover:text-indigo-500" title="Import JSON File">
@@ -382,10 +458,40 @@ export const JsonFormatter: React.FC = () => {
                     >
                       {t('tools.jsonFormatter.tree')}
                     </button>
+                    <button 
+                      onClick={() => setViewMode('csv')}
+                      className={`px-3 py-1 text-xs font-medium rounded-md transition-all ${viewMode === 'csv' ? 'bg-white dark:bg-slate-600 shadow-sm text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400'}`}
+                    >
+                      CSV
+                    </button>
                  </div>
                </div>
              </div>
              
+             {viewMode === 'tree' && input && !error && (
+               <div className="flex items-center gap-1 px-4 py-2 border-b border-slate-200 dark:border-slate-800">
+                 <Search size={14} className="text-slate-400 shrink-0" />
+                 <input
+                   value={query}
+                   onChange={e => setQuery(e.target.value)}
+                   onKeyDown={e => {
+                     if (e.key === 'Enter') moveMatch(e.shiftKey ? -1 : 1);
+                     if (e.key === 'Escape') setQuery('');
+                   }}
+                   placeholder={t('tools.jsonFormatter.search')}
+                   aria-label={t('tools.jsonFormatter.search')}
+                   className="flex-1 min-w-0 px-2 py-1 text-sm bg-transparent text-slate-900 dark:text-white outline-none"
+                 />
+                 {query.trim() && (
+                   <span className="text-xs text-slate-500 whitespace-nowrap" aria-live="polite">
+                     {matches.length ? `${matchIndex + 1}/${matches.length}${matches.length === 1000 ? '+' : ''}` : t('tools.jsonFormatter.noMatches')}
+                   </span>
+                 )}
+                 <button onClick={() => moveMatch(-1)} disabled={!matches.length} className="p-1 text-slate-400 hover:text-indigo-500 disabled:opacity-40" title={t('tools.jsonFormatter.previousMatch')} aria-label={t('tools.jsonFormatter.previousMatch')}><ChevronUp size={16} /></button>
+                 <button onClick={() => moveMatch(1)} disabled={!matches.length} className="p-1 text-slate-400 hover:text-indigo-500 disabled:opacity-40" title={t('tools.jsonFormatter.nextMatch')} aria-label={t('tools.jsonFormatter.nextMatch')}><ChevronDown size={16} /></button>
+               </div>
+             )}
+
              <div className="flex-1 overflow-auto p-4">
                 {!input ? (
                   <div className="h-full flex flex-col items-center justify-center text-slate-400">
@@ -400,9 +506,15 @@ export const JsonFormatter: React.FC = () => {
                   <pre className="font-mono text-sm text-slate-800 dark:text-slate-300 whitespace-pre-wrap">
                     {formattedJson}
                   </pre>
+                ) : viewMode === 'csv' ? (
+                  csv ? (
+                    <pre className="font-mono text-sm text-slate-800 dark:text-slate-300">{csv}</pre>
+                  ) : (
+                    <p className="h-full flex items-center justify-center text-center text-slate-400">{t('tools.jsonFormatter.csvUnavailable')}</p>
+                  )
                 ) : (
                   <div className="select-text">
-                    <JsonNode value={parsedData} isLast={true} />
+                    <JsonNode value={parsedData} search={search} />
                   </div>
                 )}
              </div>
