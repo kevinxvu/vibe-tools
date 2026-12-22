@@ -13,8 +13,10 @@ import { CodeEditor } from '../components/CodeEditor';
 import { useToolState } from '../lib/useToolState';
 import { copyText } from '../lib/clipboard';
 
+const DEFAULT_MARKDOWN = '# Hello World\n\nStart writing or upload a file...';
+
 export const MarkdownViewer: React.FC = () => {
-  const [markdown, setMarkdown] = useState<string>('# Hello World\n\nStart writing or upload a file...');
+  const [markdown, setMarkdown] = useState<string>(DEFAULT_MARKDOWN);
   const [fileName, setFileName] = useState('document.md');
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'editor' | 'preview'>('editor');
@@ -39,7 +41,7 @@ export const MarkdownViewer: React.FC = () => {
   useEffect(() => {
     const saved = loadState();
     if (saved) {
-      setMarkdown(saved.inputs.markdown || '# Hello World\n\nStart writing or upload a file...');
+      setMarkdown(saved.inputs.markdown ?? DEFAULT_MARKDOWN);
       setActiveTab(saved.inputs.activeTab || 'editor');
     }
   }, []);
@@ -50,6 +52,16 @@ export const MarkdownViewer: React.FC = () => {
     outputs: {},
   }); 
 
+  // Esc closes the full screen preview
+  useEffect(() => {
+    if (!isFullScreen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFullScreen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isFullScreen]);
+
   // --- Scroll Synchronization Logic ---
   
   const handleEditorScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
@@ -58,7 +70,7 @@ export const MarkdownViewer: React.FC = () => {
     
     isScrolling.current = true;
     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
-    const scrollPercentage = scrollTop / (scrollHeight - clientHeight);
+    const scrollPercentage = scrollTop / Math.max(1, scrollHeight - clientHeight);
     
     // Apply to preview
     if (previewRef.current) {
@@ -74,7 +86,7 @@ export const MarkdownViewer: React.FC = () => {
 
     isScrolling.current = true;
     const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
-    const scrollPercentage = scrollTop / (scrollHeight - clientHeight);
+    const scrollPercentage = scrollTop / Math.max(1, scrollHeight - clientHeight);
 
     // Apply to editor
     if (editorRef.current) {
@@ -107,7 +119,7 @@ export const MarkdownViewer: React.FC = () => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = fileName.endsWith('.md') ? fileName : `${fileName}.md`;
+      link.download = /\.(md|markdown|txt)$/i.test(fileName) ? fileName : `${fileName || 'document'}.md`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -248,7 +260,7 @@ export const MarkdownViewer: React.FC = () => {
                </button>
              </div>
              
-             <div className="flex-1 overflow-hidden relative flex flex-col p-8 bg-white dark:bg-slate-900">
+             <div className="flex-1 overflow-hidden relative flex flex-col p-4 sm:p-8 bg-white dark:bg-slate-900">
                <MarkdownRenderer scrollRef={previewRef} onScroll={handlePreviewScroll} className="h-full">{markdown}</MarkdownRenderer>
              </div>
            </Card>
@@ -259,20 +271,20 @@ export const MarkdownViewer: React.FC = () => {
       {/* Full Screen Preview Modal */}
       {isFullScreen && (
         <div className="fixed inset-0 z-50 bg-white dark:bg-slate-950 flex flex-col animate-in fade-in duration-200">
-          <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
-            <h2 className="text-lg font-bold flex items-center gap-2 text-slate-900 dark:text-white">
-              <Eye className="text-indigo-600" size={20} />
+          <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 gap-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900">
+            <h2 className="text-base sm:text-lg font-bold flex items-center gap-2 text-slate-900 dark:text-white">
+              <Eye className="text-indigo-600 shrink-0" size={20} />
               Full Screen Preview
             </h2>
             <div className="flex items-center gap-4">
-               <span className="text-sm text-slate-500">{fileName}</span>
+               <span className="hidden sm:inline text-sm text-slate-500">{fileName}</span>
                <Button onClick={() => setIsFullScreen(false)} variant="secondary" className="gap-2">
                  <Minimize2 size={16} /> {t('tools.htmlViewer.exitFullScreen')}
                </Button>
             </div>
           </div>
-          <div className="flex-1 overflow-auto p-8 max-w-5xl mx-auto w-full">
-            <MarkdownRenderer scrollRef={previewRef} onScroll={handlePreviewScroll}>{markdown}</MarkdownRenderer>
+          <div className="flex-1 overflow-auto p-4 sm:p-8 max-w-5xl mx-auto w-full">
+            <MarkdownRenderer>{markdown}</MarkdownRenderer>
           </div>
         </div>
       )}
