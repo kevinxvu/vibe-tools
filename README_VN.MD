@@ -26,7 +26,7 @@ VibeTools thay thế 31 tab trình duyệt bạn mở mỗi ngày — JSON forma
 
 ## Tính Năng
 
-- **31 tools** thuộc hai nhóm AI và developer
+- **32 tools** thuộc hai nhóm AI và developer
 - **AI tools** hỗ trợ OpenAI, Google Gemini, hoặc Vertex AI
 - **Dev tools** chạy hoàn toàn trên trình duyệt — dữ liệu không rời máy bạn
 - **Single binary** — Go backend với React SPA nhúng bên trong
@@ -91,6 +91,7 @@ Tất cả dev tools chạy cục bộ trên trình duyệt. Không có dữ li�
 | **JWT Tool** | Decode JWT để xem claims, hoặc encode token mới với custom secret. |
 | **Markdown Viewer** | Editor và preview trực tiếp với cuộn đồng bộ. |
 | **HTML Viewer** | Edit và preview HTML trực tiếp với tree view và beautify. |
+| **CSV Viewer** | Xem dữ liệu CSV/TSV dạng bảng, có tìm kiếm và sắp xếp. |
 | **XML Formatter** | Format, minify và khám phá XML dạng cây tương tác. |
 | **String Hash** | Tính hash MD5, SHA-1, SHA-256, SHA-512 và Keccak. |
 | **Bcrypt Tool** | Hash mật khẩu bằng bcrypt, hoặc xác minh mật khẩu với hash. |

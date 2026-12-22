@@ -148,6 +148,10 @@
       "name": "String Length & Tokens",
       "description": "Tính toán số ký tự, từ, dòng, byte và ước tính AI token."
     },
+    "csv-viewer": {
+      "name": "CSV Viewer",
+      "description": "Xem file CSV, TSV dạng bảng, có tìm kiếm và sắp xếp."
+    },
     "xml-formatter": {
       "name": "XML Formatter",
       "description": "Xem, chỉnh sửa, kiểm tra và định dạng dữ liệu XML. Bao gồm chế độ xem dạng cây."
@@ -594,6 +598,42 @@
       "wordDensity": "Mật độ từ",
       "uniqueWords": "từ duy nhất",
       "enterTextToAnalyze": "Nhập văn bản để phân tích tần số từ"
+    },
+    "csvViewer": {
+      "fullScreen": "Toàn màn hình",
+      "exitFullScreen": "Thoát toàn màn hình (Esc)",
+      "pageDescription": "Dán dữ liệu hoặc mở file để xem dạng bảng. Dữ liệu không rời khỏi trình duyệt.",
+      "openFile": "Mở file",
+      "sample": "Dữ liệu mẫu",
+      "source": "Nguồn",
+      "placeholder": "Dán CSV, TSV hoặc các ô copy từ Excel, Google Sheets vào đây, hoặc thả file vào bất kỳ đâu trên trang...",
+      "emptyState": "Dán dữ liệu ở trên, thả file vào đây hoặc bấm để chọn file",
+      "loadedFile": "Đã tải {{filename}}",
+      "fileTooLarge": "File lớn hơn 50 MB",
+      "notText": "Đây không phải file văn bản. Với file Excel, hãy lưu thành CSV trước.",
+      "tooLargeToEdit": "Dữ liệu quá lớn để sửa tại đây, nhưng bạn vẫn xem được ở bên dưới.",
+      "search": "Tìm kiếm...",
+      "searchIn": "Tìm trong cột",
+      "allColumns": "Tất cả các cột",
+      "copyJson": "Copy JSON",
+      "copiedJson": "Đã sao chép {{count}} dòng dạng JSON",
+      "size": "{{rows}} dòng × {{columns}} cột",
+      "filteredSize": "{{shown}} / {{rows}} dòng × {{columns}} cột",
+      "delimiter": "Dấu phân cách",
+      "autoDelimiter": "Tự động ({{name}})",
+      "delimiters": {
+        "comma": "Dấu phẩy ,",
+        "semicolon": "Dấu chấm phẩy ;",
+        "tab": "Tab",
+        "pipe": "Gạch đứng |",
+        "other": "Khác"
+      },
+      "hasHeader": "Dòng đầu là tiêu đề",
+      "noMatches": "Không có dòng nào khớp",
+      "noRows": "Dữ liệu có tiêu đề nhưng không có dòng nào",
+      "row": "Dòng {{number}}",
+      "unclosedQuote": "Có dấu ngoặc kép chưa đóng nên một số dòng có thể bị gộp. Hãy kiểm tra ngoặc kép hoặc dấu phân cách.",
+      "unevenRows": "{{count}} dòng có số ô khác với dòng tiêu đề. Ô thiếu được hiển thị là trống."
     },
     "xmlFormatter": {
       "pageTitle": "XML Formatter",

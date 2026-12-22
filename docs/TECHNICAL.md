@@ -86,7 +86,7 @@ HTTP Request
 │   ├── locales/
 │   │   ├── en.json             # English translations
 │   │   └── vi.json             # Vietnamese translations
-│   └── pages/                  # One file per tool (30 tools)
+│   └── pages/                  # One file per tool (32 tools)
 ├── internal/
 │   ├── api/
 │   │   ├── docs/               # Swagger/OpenAPI output (generated)

@@ -148,6 +148,10 @@
       "name": "String Length & Tokens",
       "description": "Calculate characters, words, lines, byte size, and estimate AI tokens."
     },
+    "csv-viewer": {
+      "name": "CSV Viewer",
+      "description": "View CSV and TSV files as a searchable, sortable table."
+    },
     "xml-formatter": {
       "name": "XML Formatter",
       "description": "View, edit, validate, and format XML data. Includes tree view visualization."
@@ -555,6 +559,42 @@
       "wordDensity": "Word Density",
       "uniqueWords": "unique words",
       "enterTextToAnalyze": "Enter text to analyze word frequency"
+    },
+    "csvViewer": {
+      "fullScreen": "Full screen",
+      "exitFullScreen": "Exit full screen (Esc)",
+      "pageDescription": "Paste data or open a file to view it as a table. Nothing leaves your browser.",
+      "openFile": "Open file",
+      "sample": "Sample",
+      "source": "Source",
+      "placeholder": "Paste CSV, TSV or cells copied from Excel or Google Sheets here, or drop a file anywhere on this page...",
+      "emptyState": "Paste data above, drop a file here, or click to choose one",
+      "loadedFile": "Loaded {{filename}}",
+      "fileTooLarge": "The file is larger than 50 MB",
+      "notText": "This is not a text file. Save Excel workbooks as CSV first.",
+      "tooLargeToEdit": "The data is too large to edit here, but you can still explore it below.",
+      "search": "Search...",
+      "searchIn": "Search in column",
+      "allColumns": "All columns",
+      "copyJson": "Copy JSON",
+      "copiedJson": "Copied {{count}} rows as JSON",
+      "size": "{{rows}} rows × {{columns}} columns",
+      "filteredSize": "{{shown}} of {{rows}} rows × {{columns}} columns",
+      "delimiter": "Delimiter",
+      "autoDelimiter": "Auto ({{name}})",
+      "delimiters": {
+        "comma": "Comma ,",
+        "semicolon": "Semicolon ;",
+        "tab": "Tab",
+        "pipe": "Pipe |",
+        "other": "Other"
+      },
+      "hasHeader": "First row is a header",
+      "noMatches": "No matching rows",
+      "noRows": "The data has a header but no rows",
+      "row": "Row {{number}}",
+      "unclosedQuote": "A quoted value is never closed, so some rows may be merged. Check the quotes or the delimiter.",
+      "unevenRows": "{{count}} rows have a different number of cells than the header. Missing cells are shown as empty."
     },
     "xmlFormatter": {
       "pageTitle": "XML Formatter",

@@ -41,6 +41,7 @@ import { MermaidGenerator } from './pages/MermaidGenerator';
 import { Login } from './pages/Login';
 import { Donate } from './pages/Donate';
 import { QrTool } from './pages/QrTool';
+import { CsvViewer } from './pages/CsvViewer';
 
 const App: React.FC = () => {
   return (
@@ -89,6 +90,7 @@ const App: React.FC = () => {
                   <Route path="/tools/markdown-parser" element={<MarkdownParser />} />
                   <Route path="/tools/mermaid-generator" element={<MermaidGenerator />} />
                   <Route path="/tools/qr-tool" element={<QrTool />} />
+                  <Route path="/tools/csv-viewer" element={<CsvViewer />} />
                   {/* Fallback route */}
                   <Route path="*" element={<Dashboard />} />
                 </Routes>
